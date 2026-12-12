@@ -1,0 +1,716 @@
+import asyncio
+import hashlib
+import json
+import uuid
+
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_openai import ChatOpenAI
+
+from agents.action_proposal import ActionProposal
+from agents.guardrail import evaluate_proposal
+from agents.java_orders import normalize_java_order, order_backend
+from auth.java_identity import get_java_token
+from auth.java_token_store import JavaTokenStoreUnavailable
+from java_client.client import JavaClient
+from java_client.errors import JavaApiError
+from mcp_client.client import MCPClient
+from mcp_tools.order_server import server as local_mcp_server
+from tools.order import order_query
+from tools.ticket import ticket_create
+from storage.after_sales import create_refund_proposal, list_orders
+from tracing.otel_config import trace_agent_call
+
+
+def _text_content(content) -> str:
+    """把字符串或分块文本内容规整为纯文本，供下游节点使用。"""
+    if isinstance(content, str):
+        return content
+    if content is None:
+        return ""
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and isinstance(block.get("text"), str):
+                parts.append(block["text"])
+        return "".join(parts)
+    return str(content)
+
+
+class TicketHandlerAgent:
+    # 明确要求人工服务的表达：由本地规则确定性转人工，不让模型自由决定是否建单。
+    HANDOFF_TERMS = (
+        "转人工",
+        "人工客服",
+        "找人工",
+        "转接人工",
+        "转接客服",
+        "需要人工",
+        "人工服务",
+        "联系人工",
+        "我要人工",
+        "请人工",
+    )
+
+    def __init__(
+        self,
+        llm: ChatOpenAI,
+        mcp_client: MCPClient,
+    ):
+        self.llm = llm
+        self.mcp_client = mcp_client
+
+    @classmethod
+    def is_handoff_request(cls, message: str) -> bool:
+        """判断用户消息是否为明确的转人工请求（供 supervisor 确定性路由复用）。"""
+        text = (message or "").lower()
+        return any(term in text for term in cls.HANDOFF_TERMS)
+
+    async def _create_handoff_ticket(self, state: dict, user_message: str) -> dict:
+        """确定性转人工：跳过 LLM 直接建单，响应包含工单号与初始状态。
+
+        工单归属认证上下文注入的 state["user_id"]，不信任请求正文；
+        幂等键限定在会话内，同一会话的重试/重复执行返回同一张工单。
+        建单失败时向上抛出明确错误，不伪称成功。
+        """
+        from tracing.admin_audit import current_trace, record_event
+
+        user_id = state.get("user_id", "")
+        session_id = state.get("session_id", "")
+        arguments = {
+            "title": "转人工请求",
+            "description": user_message[:500],
+            "category": "handoff",
+            "user_id": user_id,
+            "session_id": session_id,
+            "username": state.get("username", ""),
+            "idempotency_key": self.build_idempotency_key(
+                user_id,
+                {
+                    "title": "转人工请求",
+                    "description": user_message[:500],
+                    "category": "handoff",
+                },
+                session_id=session_id,
+            ),
+        }
+        request_id = str(uuid.uuid4())
+        fallback_used = False
+        retry_count = 0
+        try:
+            result, retry_count = await self._call_with_retry(
+                "ticket_create", arguments
+            )
+        except (TimeoutError, ConnectionError, RuntimeError, AttributeError):
+            # AttributeError：测试/降级场景 mcp_client 不可用，直接走本地工具。
+            fallback_used = True
+            error_type = "mcp_unavailable"
+            result = await asyncio.to_thread(
+                self._local_tool, "ticket_create", arguments
+            )
+        else:
+            error_type = None
+
+        ticket_id = str((result or {}).get("ticket_id", ""))
+        if not ticket_id:
+            raise RuntimeError("ticket_create 未返回工单编号")
+
+        audit_context = current_trace()
+        if audit_context:
+            record_event(
+                kind="tool",
+                action="ticket_create",
+                outcome="fallback" if fallback_used else "success",
+                detail=f"retries={retry_count};error={error_type or 'none'};intent=handoff",
+                **audit_context,
+            )
+
+        status_label = (
+            "待处理"
+            if (result or {}).get("status", "pending") == "pending"
+            else "处理中"
+        )
+        prefix = (
+            "您已有一张人工服务工单，无需重复提交。"
+            if (result or {}).get("reused")
+            else "已为您创建人工服务工单。"
+        )
+        final_response = (
+            f"{prefix}工单编号 {ticket_id}，当前状态：{status_label}。"
+            "客服会尽快跟进；您可以在「订单售后」页面的「我的工单」中查看进度。"
+        )
+        return {
+            "messages": [AIMessage(content=final_response)],
+            "final_response": final_response,
+            "sub_results": {
+                **state.get("sub_results", {}),
+                "ticket_handler": final_response,
+                "ticket_handler_tool_results": [
+                    {
+                        "tool": "ticket_create",
+                        "request_id": request_id,
+                        "error_type": error_type,
+                        "fallback_used": fallback_used,
+                        "retry_count": retry_count,
+                        "result": result,
+                    }
+                ],
+                "handoff_ticket": {
+                    "ticket_id": ticket_id,
+                    "status": (result or {}).get("status", "pending"),
+                    "reused": bool((result or {}).get("reused")),
+                },
+                # 固定话术未经模型审查，标记后合规只做规则检查（见 compliance_checker）。
+                "fixed_reply": final_response,
+            },
+        }
+
+    async def _call_mcp_tool(
+        self,
+        tool_name: str,
+        arguments: dict,
+    ) -> dict:
+        """通过 MCP Client 调用工具，并提取工具返回的数据。"""
+        result = await self.mcp_client.call_tool(
+            tool_name,
+            arguments,
+        )
+
+        if result.is_error:
+            raise RuntimeError(f"MCP tool failed: {tool_name}")
+
+        for item in result.content:
+            if getattr(item, "type", None) == "text":
+                return json.loads(item.text)
+
+        if result.structuredContent:
+            return result.structuredContent
+
+        return {}
+
+    @staticmethod
+    def _local_tool(tool_name: str, arguments: dict) -> dict:
+        """运行时 MCP 失败后的本地备用工具。"""
+        if tool_name == "order_query":
+            return order_query.invoke(
+                {key: value for key, value in arguments.items() if key != "request_id"}
+            )
+        if tool_name == "order_list":
+            return {"orders": list_orders(arguments["user_id"])}
+        if tool_name == "refund_apply":
+            return create_refund_proposal(
+                arguments["user_id"],
+                arguments["order_id"],
+                arguments["reason"],
+                arguments["idempotency_key"],
+                arguments.get("session_id", ""),
+                arguments.get("application_type") or None,
+            )
+        if tool_name == "ticket_create":
+            # LLM 可能多传无关字段，白名单过滤防止 TypeError。
+            allowed = {
+                "title",
+                "description",
+                "priority",
+                "category",
+                "idempotency_key",
+                "user_id",
+                "session_id",
+                "username",
+            }
+            return ticket_create(
+                **{key: arguments[key] for key in allowed if key in arguments}
+            )
+        raise RuntimeError(f"没有本地备用工具: {tool_name}")
+
+    async def _java_order_tool(
+        self,
+        tool_name: str,
+        arguments: dict,
+        user_token: str,
+    ) -> dict:
+        """ORDER_BACKEND=java：订单查询直接走 Java 权威层。"""
+        if not user_token:
+            return {
+                "error": "unauthorized",
+                "message": "请先完成 Java 登录后再查询订单",
+            }
+        client = JavaClient()
+        try:
+            if tool_name == "order_query":
+                order_id = str(arguments.get("order_id") or "").strip()
+                if not order_id:
+                    return {"error": "invalid_order", "message": "请提供订单号"}
+                raw = await client.get_order(
+                    order_id, user_token=user_token
+                )
+                return normalize_java_order(raw)
+            orders = await client.list_orders(user_token=user_token)
+            return {
+                "orders": [normalize_java_order(order) for order in orders]
+            }
+        except JavaApiError as exc:
+            return {"error": exc.code, "message": exc.user_message}
+
+    async def _call_with_retry(
+        self,
+        tool_name: str,
+        arguments: dict,
+    ) -> tuple[dict, int]:
+        """只对网络类异常做有限重试，业务错误不重试。"""
+        retry_delays = (1, 2)
+        for retry_count in range(len(retry_delays) + 1):
+            try:
+                return (
+                    await self._call_mcp_tool(tool_name, arguments),
+                    retry_count,
+                )
+            except (TimeoutError, ConnectionError):
+                if retry_count == len(retry_delays):
+                    raise
+                await asyncio.sleep(retry_delays[retry_count])
+
+    @staticmethod
+    def build_idempotency_key(
+        user_id: str, arguments: dict, session_id: str = ""
+    ) -> str:
+        """按业务语义（用户 + 工单内容指纹）生成幂等键。
+
+        不使用本次 tool_call id，这样重试、降级和用户重复提交
+        同一工单都命中同一条幂等记录。传入 session_id 时指纹限定
+        在会话内（确定性转人工每会话一张工单，重试不重复建单）。
+        """
+        fingerprint = json.dumps(
+            {
+                "title": arguments.get("title", ""),
+                "description": arguments.get("description", ""),
+                "category": arguments.get("category", "general"),
+                "session_id": session_id,
+            },
+            ensure_ascii=False,
+            sort_keys=True,
+        )
+        digest = hashlib.sha256(fingerprint.encode("utf-8")).hexdigest()[:16]
+        return f"{user_id or 'anonymous'}:{digest}"
+
+    @trace_agent_call("ticket_handler")
+    async def process(self, state: dict):
+        # 确定性转人工：明确要求人工服务的请求跳过 LLM，直接建单。
+        user_message = next(
+            (
+                message.content
+                for message in reversed(state["messages"])
+                if isinstance(message, HumanMessage)
+            ),
+            "",
+        )
+        if self.is_handoff_request(user_message):
+            return await self._create_handoff_ticket(state, user_message)
+
+        # 订单数据源：java=权威层，local=本地 SQLite（默认，便于单测）。
+        backend = order_backend()
+        java_token = ""
+        if backend == "java":
+            try:
+                java_token = await get_java_token(state.get("user_id", ""))
+            except JavaTokenStoreUnavailable:
+                java_token = ""
+
+        messages = [
+            SystemMessage(
+                content=(
+                    "你是订单客服 Agent。"
+                    "用户询问订单状态或物流时，必须调用 order_query 工具。"
+                    "如果用户没有提供订单号，请先询问订单号。"
+                    "查询自己的订单列表时使用 order_list。"
+                    "用户明确申请退款时使用 refund_apply；缺少订单号或用户提供的退款原因时先询问，绝不编造原因。"
+                    "仅当用户明确说明无理由或商品质量问题时，分别传入 application_type 的 no_reason 或 quality_issue；不确定时留空并转人工。"
+                    "退款申请只是等待人工审核，不代表退款成功或资金已退回。"
+                    "不要编造订单信息。"
+                )
+            ),
+            *state["messages"],
+        ]
+
+        # 从 MCP Server 获取工具描述，并转换成 OpenAI function schema。
+        try:
+            mcp_tools = await self.mcp_client.list_tools()
+            available_tools = mcp_tools.tools
+            use_local = False
+        except (TimeoutError, ConnectionError, RuntimeError, OSError, AttributeError):
+            # AttributeError：测试/降级场景 mcp_client 为 None，直接走本地工具。
+            available_tools = await local_mcp_server.list_tools()
+            use_local = True
+        # 从 LLM 可见参数中剔除服务端注入字段（user_id/session_id 等），防伪造身份与幂等键。
+        llm_tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": tool.name,
+                    "description": tool.description or "",
+                    "parameters": {
+                        **tool.input_schema,
+                        "properties": {
+                            k: v
+                            for k, v in tool.input_schema.get("properties", {}).items()
+                            if k
+                            not in {
+                                "user_id",
+                                "request_id",
+                                "idempotency_key",
+                                "session_id",
+                                "username",
+                            }
+                        },
+                        "required": [
+                            k
+                            for k in tool.input_schema.get("required", [])
+                            if k
+                            not in {
+                                "user_id",
+                                "request_id",
+                                "idempotency_key",
+                                "session_id",
+                                "username",
+                            }
+                        ],
+                    },
+                },
+            }
+            for tool in available_tools
+            if tool.name
+            in {"order_query", "order_list", "refund_apply", "ticket_create"}
+        ]
+        llm_with_tools = self.llm.bind_tools(llm_tools)
+
+        # 第一次调用由 LLM 决定是否需要使用 MCP 工具。
+        response = await llm_with_tools.ainvoke(messages)
+
+        if not response.tool_calls:
+            response_text = _text_content(response.content)
+            return {
+                "messages": [response],
+                "final_response": response_text,
+                "sub_results": {
+                    **state.get("sub_results", {}),
+                    "ticket_handler": response_text,
+                },
+            }
+
+        messages.append(response)
+        tool_messages = []
+        tool_results = []
+        pending_handoff: dict = {}
+        action_proposal_data: dict = {}
+
+        for tool_call in response.tool_calls:
+            print(f"[TicketHandlerAgent] 调用 MCP 工具: {tool_call['name']}")
+            tool_name = tool_call["name"]
+            if tool_name not in {
+                "order_query",
+                "order_list",
+                "refund_apply",
+                "ticket_create",
+            }:
+                raise ValueError("Unsupported tool")
+            request_id = tool_call["id"] or str(uuid.uuid4())
+            tool_arguments = dict(tool_call["args"])
+            # 服务端注入字段从 LLM 参数中剔除，防止伪造身份/幂等键。
+            for key in (
+                "user_id",
+                "idempotency_key",
+                "request_id",
+                "session_id",
+                "username",
+            ):
+                tool_arguments.pop(key, None)
+
+            # 受控写操作：LLM 只产出 ActionProposal；guardrail 通过后才记录提案。
+            if tool_name == "refund_apply":
+                proposal = ActionProposal(
+                    tool="refund_apply",
+                    args={
+                        "order_id": str(tool_arguments.get("order_id", "")),
+                        "reason": str(tool_arguments.get("reason", "")),
+                        "application_type": tool_arguments.get(
+                            "application_type"
+                        )
+                        or "",
+                    },
+                    target_order=str(tool_arguments.get("order_id", "")),
+                )
+                decision = await evaluate_proposal(
+                    proposal,
+                    user_id=state["user_id"],
+                    session_id=state.get("session_id", ""),
+                    intent=state.get("intent", ""),
+                    user_message=user_message,
+                    order_backend=backend,
+                    user_token=java_token,
+                )
+
+                from tracing.admin_audit import current_trace, record_event
+
+                audit_context = current_trace()
+                if not decision.allowed:
+                    result = {
+                        "error": "guardrail_rejected",
+                        "message": decision.reason,
+                        "guardrail": decision.to_dict(),
+                    }
+                    if audit_context:
+                        record_event(
+                            kind="tool",
+                            action=tool_name,
+                            outcome="rejected",
+                            detail=f"guardrail:{decision.reason}",
+                            **audit_context,
+                        )
+                    tool_results.append(
+                        {
+                            "tool": tool_name,
+                            "request_id": request_id,
+                            "error_type": "guardrail",
+                            "fallback_used": False,
+                            "retry_count": 0,
+                            "result": result,
+                            "guardrail": decision.to_dict(),
+                        }
+                    )
+                    tool_message = ToolMessage(
+                        content=json.dumps(result, ensure_ascii=False),
+                        tool_call_id=tool_call["id"],
+                    )
+                    messages.append(tool_message)
+                    tool_messages.append(tool_message)
+                    continue
+
+                creation_args = {
+                    "user_id": state["user_id"],
+                    "order_id": proposal.target_order,
+                    "reason": str(tool_arguments.get("reason", "")),
+                    "idempotency_key": f"agent:{request_id}",
+                    "session_id": state.get("session_id", ""),
+                    "content_hash": proposal.content_hash,
+                    "order_verified": backend == "java",
+                }
+                application_type = (
+                    tool_arguments.get("application_type") or None
+                )
+                if application_type:
+                    creation_args["application_type"] = application_type
+                if backend == "java" and decision.order:
+                    creation_args["order_snapshot"] = {
+                        "order_id": proposal.target_order,
+                        "user_id": state["user_id"],
+                        "amount_cents": decision.order.get("amount_cents"),
+                        "delivered_at": decision.order.get("delivered_at"),
+                        "product": decision.order.get("product"),
+                        "product_type": (
+                            decision.order.get("product_type") or "normal"
+                        ),
+                    }
+                result = await asyncio.to_thread(
+                    create_refund_proposal, **creation_args
+                )
+
+                if result.get("status") == "pending_review":
+                    action_proposal_data = {
+                        **proposal.to_dict(),
+                        "status": "pending_review",
+                        "risk_level": decision.risk_level,
+                        "amount": (decision.order or {}).get("amount_cents"),
+                        "policy_ref": (
+                            decision.policy_ref or result.get("policy_ref", "")
+                        ),
+                    }
+                    pending_handoff = {
+                        "refund_id": result.get("id", ""),
+                        "ticket_id": result.get("ticket_id", ""),
+                        "order_id": result.get("order_id", ""),
+                        "reason": result.get("reason", ""),
+                        "proposal_id": proposal.proposal_id,
+                        "content_hash": proposal.content_hash,
+                        "risk_level": decision.risk_level,
+                        "amount": action_proposal_data["amount"],
+                        "reason_code": result.get("reason_code", ""),
+                        "policy_ref": action_proposal_data["policy_ref"],
+                    }
+                if audit_context:
+                    record_event(
+                        kind="tool",
+                        action=tool_name,
+                        outcome=(
+                            "rejected" if result.get("error") else "success"
+                        ),
+                        detail=(
+                            f"proposal={proposal.proposal_id};"
+                            f"policy={decision.policy_ref or 'none'}"
+                        ),
+                        **audit_context,
+                    )
+                tool_results.append(
+                    {
+                        "tool": tool_name,
+                        "request_id": request_id,
+                        "error_type": (
+                            "business" if result.get("error") else None
+                        ),
+                        "fallback_used": False,
+                        "retry_count": 0,
+                        "result": result,
+                        "guardrail": decision.to_dict(),
+                        "action_proposal": action_proposal_data,
+                    }
+                )
+                tool_message = ToolMessage(
+                    content=json.dumps(result, ensure_ascii=False),
+                    tool_call_id=tool_call["id"],
+                )
+                messages.append(tool_message)
+                tool_messages.append(tool_message)
+                continue
+
+            # 订单查询：ORDER_BACKEND=java 时直接调权威层，失败不伪造成本地数据。
+            if (
+                tool_name in {"order_query", "order_list"}
+                and backend == "java"
+            ):
+                result = await self._java_order_tool(
+                    tool_name, tool_arguments, java_token
+                )
+
+                from tracing.admin_audit import current_trace, record_event
+
+                audit_context = current_trace()
+                if audit_context:
+                    record_event(
+                        kind="tool",
+                        action=tool_name,
+                        outcome=(
+                            "success" if not result.get("error") else "error"
+                        ),
+                        detail=(
+                            f"source=java;"
+                            f"error={result.get('error') or 'none'}"
+                        ),
+                        **audit_context,
+                    )
+                tool_results.append(
+                    {
+                        "tool": tool_name,
+                        "request_id": request_id,
+                        "error_type": (
+                            "java" if result.get("error") else None
+                        ),
+                        "fallback_used": False,
+                        "retry_count": 0,
+                        "result": result,
+                    }
+                )
+                tool_message = ToolMessage(
+                    content=json.dumps(result, ensure_ascii=False),
+                    tool_call_id=tool_call["id"],
+                )
+                messages.append(tool_message)
+                tool_messages.append(tool_message)
+                continue
+
+            if tool_name in {"order_query", "order_list"}:
+                tool_arguments["user_id"] = state["user_id"]
+            if tool_name == "ticket_create":
+                tool_arguments["user_id"] = state.get("user_id", "")
+                tool_arguments["session_id"] = state.get("session_id", "")
+            tool_arguments["request_id"] = request_id
+            if tool_name == "ticket_create":
+                tool_arguments["idempotency_key"] = self.build_idempotency_key(
+                    state.get("user_id", ""),
+                    tool_arguments,
+                )
+
+            fallback_used = use_local
+            error_type = "mcp_unavailable" if use_local else None
+            retry_count = 0
+            try:
+                if use_local:
+                    result = await asyncio.to_thread(
+                        self._local_tool, tool_name, tool_arguments
+                    )
+                else:
+                    result, retry_count = await self._call_with_retry(
+                        tool_name,
+                        tool_arguments,
+                    )
+            except TimeoutError as error:
+                error_type = "timeout"
+                fallback_used = True
+                result = await asyncio.to_thread(
+                    self._local_tool, tool_name, tool_arguments
+                )
+            except (ConnectionError, RuntimeError) as error:
+                error_type = "mcp_error"
+                fallback_used = True
+                result = await asyncio.to_thread(
+                    self._local_tool, tool_name, tool_arguments
+                )
+
+            from tracing.admin_audit import current_trace, record_event
+
+            audit_context = current_trace()
+            if audit_context:
+                record_event(
+                    kind="tool",
+                    action=tool_name,
+                    outcome="fallback" if fallback_used else "success",
+                    detail=f"retries={retry_count};error={error_type or 'none'}",
+                    **audit_context,
+                )
+
+            tool_results.append(
+                {
+                    "tool": tool_name,
+                    "request_id": request_id,
+                    "error_type": error_type,
+                    "fallback_used": fallback_used,
+                    "retry_count": retry_count,
+                    "result": result,
+                }
+            )
+            tool_message = ToolMessage(
+                content=json.dumps(result, ensure_ascii=False),
+                tool_call_id=tool_call["id"],
+            )
+            messages.append(tool_message)
+            tool_messages.append(tool_message)
+
+        # 退款单已落库，直接进入持久化中断，不再做第二次模型调用——
+        # 模型调用一旦失败，申请就会无人认领。
+        final_message = (
+            AIMessage(content="您的退款申请已提交人工审核，客服处理后将继续为您跟进。")
+            if pending_handoff
+            else await llm_with_tools.ainvoke(messages)
+        )
+        final_response = _text_content(final_message.content)
+
+        return {
+            "messages": [response, *tool_messages, final_message],
+            "final_response": final_response,
+            "pending_handoff": pending_handoff,
+            "action_proposal": action_proposal_data,
+            # 等待话术未经模型审查，如实标记合规状态，避免下游当作已审内容。
+            **(
+                {
+                    "compliance_passed": False,
+                    "compliance_reason": "固定系统等待话术，未执行模型审查",
+                }
+                if pending_handoff
+                else {}
+            ),
+            "sub_results": {
+                **state.get("sub_results", {}),
+                "ticket_handler": final_response,
+                "ticket_handler_tool_results": tool_results,
+                "action_proposal": action_proposal_data,
+            },
+        }

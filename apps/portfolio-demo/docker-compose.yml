@@ -1,0 +1,160 @@
+name: portfolio-demo
+
+# 三项目联动演示栈：
+#   portal(8080) -> agent(8000) -> dianjian-app(8081) / langchain-rag(8001)
+#                    └─ mysql(3308) / redis(16380)
+# 注意：宿主机端口避开已有 dianjian-mysql(3307)/dianjian-redis(6379)，容器内仍用标准端口。
+
+services:
+  mysql:
+    image: mysql:8.0
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      # dianjian.sql 含零日期默认值；MySQL 8 默认 NO_ZERO_DATE 会拒绝
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION
+      # Java 侧使用 mysql-connector-java 5.1，需要 native password
+      - --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: dianjian
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init/01-smart-cs.sql:/docker-entrypoint-initdb.d/01-smart-cs.sql:ro
+      - ../dianjian/src/main/resources/db/dianjian.sql:/docker-entrypoint-initdb.d/02-dianjian.sql:ro
+      - ../dianjian/src/main/resources/db/migration/V20261130_01__add_uk_voucher_order.sql:/docker-entrypoint-initdb.d/03-uk-voucher-order.sql:ro
+      - ../dianjian/src/main/resources/db/migration/V20261204_01__add_uk_user_follow.sql:/docker-entrypoint-initdb.d/04-uk-user-follow.sql:ro
+      - ../dianjian/src/main/resources/db/migration/V20261207_01__add_agent_authority_layer.sql:/docker-entrypoint-initdb.d/05-agent-authority.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "16380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  dianjian-app:
+    build: ../dianjian
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/dianjian?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:-change-me-agent-service-token}
+      AGENT_CONFIRM_SECRET: ${AGENT_CONFIRM_SECRET:-change-me-agent-confirm-secret}
+      AGENT_REFUND_WINDOW_DAYS: 7
+      AGENT_REFUND_COMPLETE_DELAY_SECONDS: 60
+      # 仅本机演示：前台可读取 Redis 验证码；生产必须 false。
+      DEMO_LOGIN_ENABLED: "true"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+
+  dianjian-web:
+    # 本机 registry 拉取受限，使用已缓存的 nginx:latest；公网环境可换回 nginx:alpine。
+    image: nginx:latest
+    volumes:
+      - ../dianjian/frontend/dist:/usr/share/nginx/html:ro
+      - ./init/dianjian-web.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      dianjian-app:
+        condition: service_started
+    ports:
+      - "8082:80"
+
+  langchain-rag:
+    build: ../langchain-rag
+    environment:
+      APP_PORT: 8001
+      APP_HOST: 0.0.0.0
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+      RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:-change-me-rag-service-token}
+      JWT_SECRET_KEY: ${RAG_JWT_SECRET_KEY:-change-me-rag-jwt-secret-32-chars}
+      TRACE_ENABLED: "false"
+    volumes:
+      - ../langchain-rag/data:/app/data
+    ports:
+      - "8001:8001"
+
+  agent:
+    build: ../agents-on-duty
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      MODEL_NAME: ${MODEL_NAME:-qwen-plus}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
+      JWT_SECRET_KEY: ${AGENT_JWT_SECRET_KEY:-change-me-agent-jwt-secret-32-chars}
+      # 演示/评测需要本地注册；公网部署应改为 false，只保留统一登录。
+      ALLOW_LOCAL_LOGIN: "${ALLOW_LOCAL_LOGIN:-true}"
+      COOKIE_SECURE: "false"
+      CORS_ALLOW_ORIGINS: http://localhost:8080,http://localhost:5173
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: smart_cs
+      REDIS_URL: redis://redis:6379/1
+      DIANJIAN_REDIS_URL: redis://redis:6379/0
+      JAVA_BASE_URL: http://dianjian-app:8081
+      AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:-change-me-agent-service-token}
+      AGENT_CONFIRM_SECRET: ${AGENT_CONFIRM_SECRET:-change-me-agent-confirm-secret}
+      AGENT_TOKEN_ENC_KEY: ${AGENT_TOKEN_ENC_KEY:-change-me-agent-token-encryption-key}
+      JAVA_TOKEN_TTL_SECONDS: 2160000
+      # 演示环境放宽提案 TTL，避免人工审批/切换账号期间提案过期
+      ACTION_PROPOSAL_TTL_SECONDS: "86400"
+      UNIFIED_LOGIN_DEMO: "true"
+      AGENT_PORTAL_URL: ${AGENT_PORTAL_URL:-http://localhost:8080}
+      JAVA_EXECUTION_ENABLED: "true"
+      ORDER_BACKEND: java
+      KNOWLEDGE_BACKEND: remote
+      RAG_BASE_URL: http://langchain-rag:8001
+      RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:-change-me-rag-service-token}
+      # 客户 Agent 只查公开知识；内部知识留给未来客服工作台独立入口。
+      RAG_VISIBILITY: "public"
+    volumes:
+      - agent_data:/app/data
+      - ../agents-on-duty/vector_store:/app/vector_store
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      dianjian-app:
+        condition: service_started
+      langchain-rag:
+        condition: service_started
+    ports:
+      - "8000:8000"
+
+  portal:
+    build:
+      context: ../agents-on-duty/frontend
+      args:
+        VITE_API_URL: ${PORTAL_API_URL:-http://localhost:8000}
+        VITE_ALLOW_LOCAL_LOGIN: "${PORTAL_ALLOW_LOCAL_LOGIN:-true}"
+    depends_on:
+      agent:
+        condition: service_started
+    ports:
+      - "8080:80"
+
+volumes:
+  mysql_data:
+  agent_data:

@@ -1,0 +1,90 @@
+package com.dianjian.controller;
+
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.StrUtil;
+import com.dianjian.dto.Result;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.UUID;
+
+@Slf4j
+@RestController
+@RequestMapping("upload")
+public class UploadController {
+
+    @Value("${dianjian.upload.dir:./uploads/}")
+    private String uploadDir;
+
+    @PostMapping("blog")
+    public Result uploadImage(@RequestParam("file") MultipartFile image) {
+        try {
+            // 获取原始文件名称
+            String originalFilename = image.getOriginalFilename();
+            if (StrUtil.isBlank(originalFilename)) {
+                return Result.fail("文件名为空");
+            }
+            // 生成新文件名
+            String fileName = createNewFileName(originalFilename);
+            // 保存文件
+            image.transferTo(resolveUploadFile(fileName));
+            // 返回结果
+            log.debug("文件上传成功，{}", fileName);
+            return Result.ok(fileName);
+        } catch (IOException e) {
+            throw new RuntimeException("文件上传失败", e);
+        }
+    }
+
+    @GetMapping("/blog/delete")
+    public Result deleteBlogImg(@RequestParam("name") String filename) {
+        try {
+            File file = resolveUploadFile(filename);
+            if (file.isDirectory()) {
+                return Result.fail("错误的文件名称");
+            }
+            FileUtil.del(file);
+            return Result.ok();
+        } catch (IOException e) {
+            return Result.fail("错误的文件名称");
+        }
+    }
+
+    private String createNewFileName(String originalFilename) {
+        // 获取后缀
+        String suffix = StrUtil.subAfter(originalFilename, ".", true);
+        // 生成目录
+        String name = UUID.randomUUID().toString();
+        int hash = name.hashCode();
+        int d1 = hash & 0xF;
+        int d2 = (hash >> 4) & 0xF;
+        // 判断目录是否存在
+        try {
+            File dir = resolveUploadFile(StrUtil.format("/blogs/{}/{}", d1, d2));
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("上传目录不可用", e);
+        }
+        // 生成文件名
+        return StrUtil.format("/blogs/{}/{}/{}.{}", d1, d2, name, suffix);
+    }
+
+    /**
+     * 把用户传入的相对路径解析到上传根目录内，防止 ../ 路径穿越。
+     */
+    private File resolveUploadFile(String filename) throws IOException {
+        File root = new File(uploadDir).getCanonicalFile();
+        String relative = StrUtil.removePrefix(filename, "/");
+        File file = new File(root, relative).getCanonicalFile();
+        if (!file.toPath().startsWith(root.toPath())) {
+            throw new IOException("非法的文件路径");
+        }
+        return file;
+    }
+}

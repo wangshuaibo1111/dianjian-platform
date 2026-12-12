@@ -1,0 +1,56 @@
+HELP.md
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### 本地配置与密钥 ###
+application-local.yaml
+application-local.yml
+.env
+*.local.yaml
+
+### Claude Code 本地文件 ###
+.claude/.quality-gate/
+.claude/settings.local.json
+
+### 旧 git 历史备份（重新 init 时保留，不提交） ###
+.git.backup/
+
+### 压测与日志 ###
+logs/
+*.log
+results/
+jmeter/data/*.csv
+jmeter/results/
+
+### 运行时生成 ###
+uploads/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/

@@ -1,0 +1,75 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: dianjian
+  datasource:
+    driver-class-name: com.mysql.jdbc.Driver
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/dianjian?useSSL=false&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  redis:
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    lettuce:
+      pool:
+        max-active: 10
+        max-idle: 10
+        min-idle: 1
+        time-between-eviction-runs: 10s
+  jackson:
+    default-property-inclusion: non_null # JSON处理时忽略非空字段
+mybatis-plus:
+  type-aliases-package: com.dianjian.entity # 别名扫描包
+dianjian:
+  upload:
+    dir: ${UPLOAD_DIR:./uploads/}
+  agent:
+    # 服务间令牌：Agent（项目三，Python）调用 /api/agent/** 时必须携带 X-Service-Token。
+    # 留空则 Agent 接口 fail-closed 返回 503，不会变成“无鉴权裸奔”。
+    service-token: ${AGENT_SERVICE_TOKEN:}
+    # 人工确认令牌（confirmationToken）的 HMAC 密钥，必须与 Agent 侧一致。
+    confirm-secret: ${AGENT_CONFIRM_SECRET:}
+    # 退款时效（天），自支付时间起算；默认 7 天，与项目三售后政策一致
+    refund-window-days: ${AGENT_REFUND_WINDOW_DAYS:7}
+    # 演示用：退款单创建多少秒后由定时任务模拟“支付通道回执”置为已退款
+    refund-complete-delay-seconds: ${AGENT_REFUND_COMPLETE_DELAY_SECONDS:60}
+    # 定时任务扫描间隔（毫秒）
+    refund-complete-scan-ms: ${AGENT_REFUND_COMPLETE_SCAN_MS:10000}
+  seckill:
+    # 库存/已购 Set 定时对账间隔，默认 60 秒
+    reconcile-interval-ms: ${SECKILL_RECONCILE_INTERVAL_MS:60000}
+  cache:
+    # 热点商铺白名单，空 = 全部走普通缓存
+    hot-shop-ids: []
+    # 热点商铺逻辑过期时间（秒），不设物理 TTL
+    hot-shop-logical-ttl-seconds: 1200
+    # 普通缓存 TTL 随机抖动秒数，防止批量 key 同时过期
+    ttl-jitter-seconds: 300
+    # 更新后延迟二次删除缓存的毫秒数
+    delayed-delete-ms: 500
+    bloom:
+      expected-insertions: 10000
+      fpp: 0.01
+      reload-interval-ms: 300000
+  feed:
+    push:
+      async-enabled: ${FEED_PUSH_ASYNC_ENABLED:true}
+      core-pool-size: 2
+      max-pool-size: 4
+      queue-capacity: 1000
+      await-termination-seconds: 10
+logging:
+  level:
+    com.dianjian: debug
+  pattern:
+    dateformat: mm:ss.SSS
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    metrics:
+      enabled: true

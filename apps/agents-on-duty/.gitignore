@@ -1,0 +1,32 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Frontend build artifacts and dependencies
+frontend/node_modules/
+frontend/dist/
+
+# Pi experiment build artifacts and dependencies
+experiments/*/node_modules/
+experiments/*/dist/
+
+# Runtime data (SQLite auth/idempotency/checkpoints, generated vector index)
+vector_store/
+data/
+
+# Evaluation output
+evaluation/results/
+
+# Editor
+.vscode/
+.idea/
+
+# Onboard 拆解包（本地学习材料，不入库）
+项目拆解包/

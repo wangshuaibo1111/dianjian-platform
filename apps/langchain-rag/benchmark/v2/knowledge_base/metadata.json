@@ -1,0 +1,217 @@
+{
+  "after_sales_process.md": {
+    "doc_type": "after_sales",
+    "version": "v1",
+    "is_active": true
+  },
+  "coupon_campaigns.md": {
+    "doc_type": "coupon",
+    "version": "v1",
+    "is_active": true
+  },
+  "coupon_rules.md": {
+    "doc_type": "coupon",
+    "version": "v1",
+    "is_active": true
+  },
+  "exchange_policy.md": {
+    "doc_type": "exchange",
+    "version": "v1",
+    "is_active": true
+  },
+  "general_faq.md": {
+    "doc_type": "general",
+    "version": "v1",
+    "is_active": true
+  },
+  "invoice_policy.md": {
+    "doc_type": "invoice",
+    "version": "v1",
+    "is_active": true
+  },
+  "logistics_exceptions.md": {
+    "doc_type": "logistics",
+    "version": "v1",
+    "is_active": true
+  },
+  "logistics_faq.md": {
+    "doc_type": "logistics",
+    "version": "v1",
+    "is_active": true
+  },
+  "member_policy.md": {
+    "doc_type": "member",
+    "version": "v1",
+    "is_active": true
+  },
+  "promotion_rules.md": {
+    "doc_type": "promotion",
+    "version": "v1",
+    "is_active": true
+  },
+  "refund_policy_v1.md": {
+    "doc_type": "refund_policy",
+    "version": "v1",
+    "effective_from": "2025-01-01T00:00:00",
+    "effective_to": "2026-06-30T23:59:59",
+    "is_active": true
+  },
+  "refund_policy_v2.md": {
+    "doc_type": "refund_policy",
+    "version": "v2",
+    "effective_from": "2026-07-01T00:00:00",
+    "effective_to": "2026-12-31T23:59:59",
+    "is_active": true
+  },
+  "refund_policy_v3_draft.md": {
+    "doc_type": "refund_policy",
+    "version": "v3",
+    "effective_from": "2027-01-01T00:00:00",
+    "effective_to": null,
+    "is_active": false
+  },
+  "refund_scam_warning.md": {
+    "doc_type": "refund_safety",
+    "version": "v1",
+    "is_active": true
+  },
+  "shipping_fee.md": {
+    "doc_type": "shipping",
+    "version": "v1",
+    "is_active": true
+  },
+  "warranty_policy.md": {
+    "doc_type": "warranty",
+    "version": "v1",
+    "is_active": true
+  },
+  "refund_policy_v0_2024.md": {
+    "doc_type": "refund_policy",
+    "version": "v0",
+    "effective_from": "2024-01-01T00:00:00",
+    "effective_to": "2024-12-31T23:59:59",
+    "is_active": true
+  },
+  "refund_policy_v4_draft_2028.md": {
+    "doc_type": "refund_policy",
+    "version": "v4",
+    "effective_from": "2028-01-01T00:00:00",
+    "effective_to": null,
+    "is_active": false
+  },
+  "refund_policy_cross_border.md": {
+    "doc_type": "refund_cross_border",
+    "version": "v1",
+    "is_active": true
+  },
+  "refund_scam_warning_v2.md": {
+    "doc_type": "refund_safety",
+    "version": "v1",
+    "is_active": true
+  },
+  "logistics_faq_cross_border.md": {
+    "doc_type": "logistics_cross_border",
+    "version": "v1",
+    "is_active": true
+  },
+  "logistics_faq_cold_chain.md": {
+    "doc_type": "logistics_cold_chain",
+    "version": "v1",
+    "is_active": true
+  },
+  "coupon_rules_double12.md": {
+    "doc_type": "coupon",
+    "version": "v1",
+    "is_active": true
+  },
+  "coupon_campaigns_new_user.md": {
+    "doc_type": "coupon",
+    "version": "v1",
+    "is_active": true
+  },
+  "exchange_policy_appliances.md": {
+    "doc_type": "exchange",
+    "version": "v1",
+    "is_active": true
+  },
+  "warranty_policy_appliances.md": {
+    "doc_type": "warranty",
+    "version": "v1",
+    "is_active": true
+  },
+  "warranty_policy_digital.md": {
+    "doc_type": "warranty",
+    "version": "v1",
+    "is_active": true
+  },
+  "invoice_policy_business.md": {
+    "doc_type": "invoice",
+    "version": "v1",
+    "is_active": true
+  },
+  "member_policy_enterprise.md": {
+    "doc_type": "member",
+    "version": "v1",
+    "is_active": true
+  },
+  "shipping_fee_remote.md": {
+    "doc_type": "shipping",
+    "version": "v1",
+    "is_active": true
+  },
+  "after_sales_process_express.md": {
+    "doc_type": "after_sales",
+    "version": "v1",
+    "is_active": true
+  },
+  "payment_faq.md": {
+    "doc_type": "payment",
+    "version": "v1",
+    "is_active": true
+  },
+  "account_security.md": {
+    "doc_type": "account",
+    "version": "v1",
+    "is_active": true
+  },
+  "product_catalog_digital.md": {
+    "doc_type": "product",
+    "version": "v1",
+    "is_active": true
+  },
+  "product_catalog_beauty.md": {
+    "doc_type": "product",
+    "version": "v1",
+    "is_active": true
+  },
+  "product_catalog_toys.md": {
+    "doc_type": "product",
+    "version": "v1",
+    "is_active": true
+  },
+  "beauty_return_policy.md": {
+    "doc_type": "refund_beauty",
+    "version": "v1",
+    "is_active": true
+  },
+  "compensation_policy.md": {
+    "doc_type": "compensation",
+    "version": "v1",
+    "is_active": true
+  },
+  "loyalty_points_rules.md": {
+    "doc_type": "loyalty",
+    "version": "v1",
+    "is_active": true
+  },
+  "return_shipping_rules.md": {
+    "doc_type": "shipping_return",
+    "version": "v1",
+    "is_active": true
+  },
+  "privacy_policy.md": {
+    "doc_type": "privacy",
+    "version": "v1",
+    "is_active": true
+  }
+}

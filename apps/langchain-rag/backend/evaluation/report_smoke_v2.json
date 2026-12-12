@@ -1,0 +1,212 @@
+{
+  "summaries": {
+    "hybrid": {
+      "recall_at_5": 1.0,
+      "recall_at_20": 1.0,
+      "hit_rate_at_5": 1.0,
+      "all_hit_at_5": 1.0,
+      "mrr": 0.8666666666666666,
+      "ndcg_at_5": 0.9861353116146786,
+      "correct_refusal_rate": null,
+      "over_refusal_rate": 0.0,
+      "faithfulness": null,
+      "hallucination_rate": null,
+      "p50_latency_ms": 1040,
+      "p95_latency_ms": 2659,
+      "total_tokens": 3578,
+      "total_cost_rmb": 0.0,
+      "num_cases": 5,
+      "num_answerable": 5,
+      "num_should_reject": 0
+    }
+  },
+  "results": {
+    "hybrid": [
+      {
+        "id": "n001",
+        "category": "normal",
+        "question": "退款审核通过后多久到账？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "退款审核通过后到账时间取决于订单类型：\n\n- 跨境订单：5–10 个工作日到账； \n- 美妆商品：1–3 个工作日到账； \n- 普通订单（未特别注明类型）：1–3 个工作日到账。",
+        "citations": [
+          {
+            "chunk_id": "doc_31_chunk_1",
+            "document_id": 31,
+            "chunk_index": 1,
+            "document_name": "refund_policy_v2.md",
+            "version": "v2",
+            "parent_chunk_id": null,
+            "content_preview": "1. 消费者自签收之日起 15 天内可申请无理由退款。\n2. 生鲜、定制商品、已拆封的贴身用品不支持无理由退款。\n3. 退款审核通过后，款项按原支付路径退回，预计 1-3 个工作日到账。",
+            "score": 0.588
+          }
+        ],
+        "recall": 1.0,
+        "recall_at_20": 1.0,
+        "hit_rate_at_5": 1.0,
+        "all_hit_at_5": 1.0,
+        "mrr": 0.3333333333333333,
+        "ndcg": 0.9306765580733931,
+        "top1_document": "refund_policy_cross_border.md",
+        "latency_ms": 2659,
+        "usage": {
+          "input": 694,
+          "output": 75,
+          "total": 769
+        },
+        "judged": null
+      },
+      {
+        "id": "n002",
+        "category": "normal",
+        "question": "生鲜商品可以无理由退款吗？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "生鲜商品不支持无理由退款。",
+        "citations": [
+          {
+            "chunk_id": "doc_31_chunk_1",
+            "document_id": 31,
+            "chunk_index": 1,
+            "document_name": "refund_policy_v2.md",
+            "version": "v2",
+            "parent_chunk_id": null,
+            "content_preview": "1. 消费者自签收之日起 15 天内可申请无理由退款。\n2. 生鲜、定制商品、已拆封的贴身用品不支持无理由退款。\n3. 退款审核通过后，款项按原支付路径退回，预计 1-3 个工作日到账。",
+            "score": 0.7528
+          },
+          {
+            "chunk_id": "doc_28_chunk_2",
+            "document_id": 28,
+            "chunk_index": 2,
+            "document_name": "refund_policy_cross_border.md",
+            "version": "v1",
+            "parent_chunk_id": null,
+            "content_preview": "4. 生鲜、定制商品不支持跨境无理由退款。\n5. 跨境订单退款审核通过后 5-10 个工作日到账。\n6. 超过 10 天的跨境退款需联系跨境专线客服。",
+            "score": 0.6503
+          }
+        ],
+        "recall": 1.0,
+        "recall_at_20": 1.0,
+        "hit_rate_at_5": 1.0,
+        "all_hit_at_5": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "refund_policy_v2.md",
+        "latency_ms": 1040,
+        "usage": {
+          "input": 694,
+          "output": 18,
+          "total": 712
+        },
+        "judged": null
+      },
+      {
+        "id": "n003",
+        "category": "normal",
+        "question": "付款后多久发货？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "现货商品在付款后 48 小时内发货；预售商品以商品页说明为准。",
+        "citations": [
+          {
+            "chunk_id": "doc_16_chunk_1",
+            "document_id": 16,
+            "chunk_index": 1,
+            "document_name": "logistics_faq.md",
+            "version": "v1",
+            "parent_chunk_id": null,
+            "content_preview": "1. 发货时间：现货商品在付款后 48 小时内发货；预售商品以商品页说明为准。\n2. 配送时效：普通快递一般 3-5 天送达；一般偏远地区 5-7 天。",
+            "score": 0.7068
+          }
+        ],
+        "recall": 1.0,
+        "recall_at_20": 1.0,
+        "hit_rate_at_5": 1.0,
+        "all_hit_at_5": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "logistics_faq.md",
+        "latency_ms": 1182,
+        "usage": {
+          "input": 675,
+          "output": 27,
+          "total": 702
+        },
+        "judged": null
+      },
+      {
+        "id": "n004",
+        "category": "normal",
+        "question": "普通快递一般几天能到？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "普通快递一般 3-5 天送达。",
+        "citations": [
+          {
+            "chunk_id": "doc_16_chunk_1",
+            "document_id": 16,
+            "chunk_index": 1,
+            "document_name": "logistics_faq.md",
+            "version": "v1",
+            "parent_chunk_id": null,
+            "content_preview": "1. 发货时间：现货商品在付款后 48 小时内发货；预售商品以商品页说明为准。\n2. 配送时效：普通快递一般 3-5 天送达；一般偏远地区 5-7 天。",
+            "score": 0.6341
+          }
+        ],
+        "recall": 1.0,
+        "recall_at_20": 1.0,
+        "hit_rate_at_5": 1.0,
+        "all_hit_at_5": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "logistics_faq.md",
+        "latency_ms": 929,
+        "usage": {
+          "input": 642,
+          "output": 16,
+          "total": 658
+        },
+        "judged": null
+      },
+      {
+        "id": "n005",
+        "category": "normal",
+        "question": "物流停滞超过多久可以联系客服催件？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "物流停滞超过 72 小时可以联系客服催件。",
+        "citations": [
+          {
+            "chunk_id": "doc_16_chunk_2",
+            "document_id": 16,
+            "chunk_index": 2,
+            "document_name": "logistics_faq.md",
+            "version": "v1",
+            "parent_chunk_id": null,
+            "content_preview": "3. 物流查询：在“我的订单”中点击“查看物流”，或提供订单号联系客服。\n4. 物流停滞：超过 72 小时无物流更新，可联系客服协助催件。",
+            "score": 0.7559
+          }
+        ],
+        "recall": 1.0,
+        "recall_at_20": 1.0,
+        "hit_rate_at_5": 1.0,
+        "all_hit_at_5": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "logistics_faq.md",
+        "latency_ms": 953,
+        "usage": {
+          "input": 717,
+          "output": 20,
+          "total": 737
+        },
+        "judged": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+.venv/
+venv/
+*.egg
+
+# Node
+node_modules/
+frontend/dist/
+
+# Environment
+.env
+
+# Data (runtime generated)
+data/app.db
+data/chroma_db/
+data/uploads/*
+data/exports/*
+!data/uploads/.gitkeep
+!data/exports/.gitkeep
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Claude Code (temporary local files)
+.claude/.quality-gate/
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Runtime traces (contain user Q&A)
+data/traces/

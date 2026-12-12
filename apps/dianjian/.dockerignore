@@ -1,0 +1,7 @@
+target/*
+!target/*.jar
+.git/
+results/
+jmeter/
+*.log
+.idea/

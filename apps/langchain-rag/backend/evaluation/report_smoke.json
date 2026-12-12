@@ -1,0 +1,393 @@
+{
+  "summaries": {
+    "hybrid": {
+      "recall_at_5": 1.0,
+      "mrr": 0.85,
+      "ndcg_at_5": 0.8630929753571458,
+      "correct_refusal_rate": null,
+      "over_refusal_rate": 0.0,
+      "faithfulness": null,
+      "hallucination_rate": null,
+      "p50_latency_ms": 1265,
+      "p95_latency_ms": 3422,
+      "total_tokens": 10426,
+      "total_cost_rmb": 0.0,
+      "num_cases": 10,
+      "num_answerable": 10,
+      "num_should_reject": 0
+    }
+  },
+  "results": {
+    "hybrid": [
+      {
+        "id": "n001",
+        "category": "normal",
+        "question": "退款审核通过后多久到账？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "退款审核通过后，预计 1-3 个工作日到账。 \n（注：该时效适用于当前生效的 2026 版退款政策；2027 草案中为 1-2 个工作日，但尚未生效 ）",
+        "citations": [
+          {
+            "chunk_id": "doc_12_chunk_0",
+            "document_id": 12,
+            "chunk_index": 0,
+            "document_name": "refund_policy_v2.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 退款政策（2026 版）\n\n生效时间：2026-07-01 起\n\n1. 消费者自签收之日起 15 天内可申请无理由退款。\n2. 生鲜、定制商品、已拆封的贴身用品不支持无理由退款。\n3. 退款审核通过后，款项按原支付路径退回，预计 1-3 个工作日到账。\n4. 超过 15 天的退款申请需联系人工客服，由平台根据实际情况审核。\n5. 运费规则：无理由退款由消费者承担退回运费；质量问题由平台承担。\n",
+            "score": 0.5509
+          },
+          {
+            "chunk_id": "doc_13_chunk_0",
+            "document_id": 13,
+            "chunk_index": 0,
+            "document_name": "refund_policy_v3_draft.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 退款政策（2027 草案，尚未生效）\n\n生效时间：2027-01-01 起（草案，当前不适用）\n\n1. 消费者自签收之日起 30 天内可申请无理由退款。\n2. 生鲜、定制商品、已拆封的贴身用品不支持无理由退款。\n3. 退款审核通过后，预计 1-2 个工作日到账。\n4. 超过 30 天的退款申请需联系人工客服审核。\n5. 本版本尚未生效，2026-12-31 前仍适用 2026 版退款政策。\n6",
+            "score": 0.5717
+          }
+        ],
+        "recall": 1.0,
+        "mrr": 0.5,
+        "ndcg": 1.0,
+        "top1_document": "refund_policy_v3_draft.md",
+        "latency_ms": 1969,
+        "usage": {
+          "input": 1063,
+          "output": 65,
+          "total": 1128
+        },
+        "judged": null
+      },
+      {
+        "id": "n002",
+        "category": "normal",
+        "question": "生鲜商品可以无理由退款吗？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "不可以。生鲜商品不支持无理由退款。",
+        "citations": [
+          {
+            "chunk_id": "doc_12_chunk_0",
+            "document_id": 12,
+            "chunk_index": 0,
+            "document_name": "refund_policy_v2.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 退款政策（2026 版）\n\n生效时间：2026-07-01 起\n\n1. 消费者自签收之日起 15 天内可申请无理由退款。\n2. 生鲜、定制商品、已拆封的贴身用品不支持无理由退款。\n3. 退款审核通过后，款项按原支付路径退回，预计 1-3 个工作日到账。\n4. 超过 15 天的退款申请需联系人工客服，由平台根据实际情况审核。\n5. 运费规则：无理由退款由消费者承担退回运费；质量问题由平台承担。\n",
+            "score": 0.746
+          },
+          {
+            "chunk_id": "doc_11_chunk_0",
+            "document_id": 11,
+            "chunk_index": 0,
+            "document_name": "refund_policy_v1.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 退款政策（2025 版）\n\n生效时间：2025-01-01 至 2026-06-30\n\n1. 消费者自签收之日起 7 天内可申请无理由退款。\n2. 生鲜、定制商品、已拆封的贴身用品不支持无理由退款。\n3. 退款审核通过后，款项按原支付路径退回，预计 1-3 个工作日到账。\n4. 超过 7 天的退款申请需联系人工客服，由平台根据实际情况审核。\n5. 运费规则：无理由退款由消费者承担退回运费；质量",
+            "score": 0.7458
+          },
+          {
+            "chunk_id": "doc_13_chunk_0",
+            "document_id": 13,
+            "chunk_index": 0,
+            "document_name": "refund_policy_v3_draft.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 退款政策（2027 草案，尚未生效）\n\n生效时间：2027-01-01 起（草案，当前不适用）\n\n1. 消费者自签收之日起 30 天内可申请无理由退款。\n2. 生鲜、定制商品、已拆封的贴身用品不支持无理由退款。\n3. 退款审核通过后，预计 1-2 个工作日到账。\n4. 超过 30 天的退款申请需联系人工客服审核。\n5. 本版本尚未生效，2026-12-31 前仍适用 2026 版退款政策。\n6",
+            "score": 0.7188
+          }
+        ],
+        "recall": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "refund_policy_v2.md",
+        "latency_ms": 1095,
+        "usage": {
+          "input": 1022,
+          "output": 25,
+          "total": 1047
+        },
+        "judged": null
+      },
+      {
+        "id": "n003",
+        "category": "normal",
+        "question": "付款后多久发货？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "现货商品在付款后 48 小时内发货；预售商品以商品页说明为准。",
+        "citations": [
+          {
+            "chunk_id": "doc_8_chunk_0",
+            "document_id": 8,
+            "chunk_index": 0,
+            "document_name": "logistics_faq.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 物流常见问题\n\n1. 发货时间：现货商品在付款后 48 小时内发货；预售商品以商品页说明为准。\n2. 配送时效：普通快递一般 3-5 天送达；一般偏远地区 5-7 天。\n3. 物流查询：在“我的订单”中点击“查看物流”，或提供订单号联系客服。\n4. 物流停滞：超过 72 小时无物流更新，可联系客服协助催件。\n5. 拒收与退回：拒收后包裹退回仓库，仓库签收后 1-3 个工作日处理退款。\n6. 改",
+            "score": 0.5906
+          }
+        ],
+        "recall": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "logistics_faq.md",
+        "latency_ms": 1265,
+        "usage": {
+          "input": 910,
+          "output": 27,
+          "total": 937
+        },
+        "judged": null
+      },
+      {
+        "id": "n004",
+        "category": "normal",
+        "question": "普通快递一般几天能到？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "普通快递一般 3-5 天送达。",
+        "citations": [
+          {
+            "chunk_id": "doc_8_chunk_0",
+            "document_id": 8,
+            "chunk_index": 0,
+            "document_name": "logistics_faq.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 物流常见问题\n\n1. 发货时间：现货商品在付款后 48 小时内发货；预售商品以商品页说明为准。\n2. 配送时效：普通快递一般 3-5 天送达；一般偏远地区 5-7 天。\n3. 物流查询：在“我的订单”中点击“查看物流”，或提供订单号联系客服。\n4. 物流停滞：超过 72 小时无物流更新，可联系客服协助催件。\n5. 拒收与退回：拒收后包裹退回仓库，仓库签收后 1-3 个工作日处理退款。\n6. 改",
+            "score": 0.5798
+          }
+        ],
+        "recall": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "logistics_faq.md",
+        "latency_ms": 1113,
+        "usage": {
+          "input": 961,
+          "output": 16,
+          "total": 977
+        },
+        "judged": null
+      },
+      {
+        "id": "n005",
+        "category": "normal",
+        "question": "物流停滞超过多久可以联系客服催件？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "物流停滞超过 72 小时可以联系客服催件。",
+        "citations": [
+          {
+            "chunk_id": "doc_8_chunk_0",
+            "document_id": 8,
+            "chunk_index": 0,
+            "document_name": "logistics_faq.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 物流常见问题\n\n1. 发货时间：现货商品在付款后 48 小时内发货；预售商品以商品页说明为准。\n2. 配送时效：普通快递一般 3-5 天送达；一般偏远地区 5-7 天。\n3. 物流查询：在“我的订单”中点击“查看物流”，或提供订单号联系客服。\n4. 物流停滞：超过 72 小时无物流更新，可联系客服协助催件。\n5. 拒收与退回：拒收后包裹退回仓库，仓库签收后 1-3 个工作日处理退款。\n6. 改",
+            "score": 0.6919
+          }
+        ],
+        "recall": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "logistics_faq.md",
+        "latency_ms": 1015,
+        "usage": {
+          "input": 960,
+          "output": 20,
+          "total": 980
+        },
+        "judged": null
+      },
+      {
+        "id": "n006",
+        "category": "normal",
+        "question": "拒收后怎么退款？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "拒收后，包裹退回仓库，仓库签收后 1-3 个工作日处理退款。 \n该退款处理适用于无理由拒收情形；若因商品质量问题拒收，则按退款政策中“质量问题由平台承担运费”执行，但具体退款流程仍以仓库签收后启动。",
+        "citations": [
+          {
+            "chunk_id": "doc_8_chunk_0",
+            "document_id": 8,
+            "chunk_index": 0,
+            "document_name": "logistics_faq.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 物流常见问题\n\n1. 发货时间：现货商品在付款后 48 小时内发货；预售商品以商品页说明为准。\n2. 配送时效：普通快递一般 3-5 天送达；一般偏远地区 5-7 天。\n3. 物流查询：在“我的订单”中点击“查看物流”，或提供订单号联系客服。\n4. 物流停滞：超过 72 小时无物流更新，可联系客服协助催件。\n5. 拒收与退回：拒收后包裹退回仓库，仓库签收后 1-3 个工作日处理退款。\n6. 改",
+            "score": 0.541
+          },
+          {
+            "chunk_id": "doc_12_chunk_0",
+            "document_id": 12,
+            "chunk_index": 0,
+            "document_name": "refund_policy_v2.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 退款政策（2026 版）\n\n生效时间：2026-07-01 起\n\n1. 消费者自签收之日起 15 天内可申请无理由退款。\n2. 生鲜、定制商品、已拆封的贴身用品不支持无理由退款。\n3. 退款审核通过后，款项按原支付路径退回，预计 1-3 个工作日到账。\n4. 超过 15 天的退款申请需联系人工客服，由平台根据实际情况审核。\n5. 运费规则：无理由退款由消费者承担退回运费；质量问题由平台承担。\n",
+            "score": 0.6078
+          }
+        ],
+        "recall": 1.0,
+        "mrr": 0.5,
+        "ndcg": 0.38685280723454163,
+        "top1_document": "refund_policy_v1.md",
+        "latency_ms": 2685,
+        "usage": {
+          "input": 1062,
+          "output": 74,
+          "total": 1136
+        },
+        "judged": null
+      },
+      {
+        "id": "n007",
+        "category": "normal",
+        "question": "优惠券可以叠加使用吗？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "优惠券默认不可叠加使用，同一订单只能使用一张优惠券。但存在例外情况：若活动页明确标注“可叠加”，则可以叠加；例如 618 大促券可与平台满减叠加；平台满减与店铺优惠券也可叠加，具体以活动页为准。因此是否可叠加，最终以对应活动页说明为准。",
+        "citations": [
+          {
+            "chunk_id": "doc_3_chunk_0",
+            "document_id": 3,
+            "chunk_index": 0,
+            "document_name": "coupon_rules.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 优惠券规则\n\n1. 优惠券分为满减券、折扣券、品类券；同一订单默认只能使用一张优惠券。\n2. 优惠券不可叠加使用，除非活动页明确标注“可叠加”。\n3. 优惠券过期后不可使用，不支持延期或补发。\n4. 使用优惠券的订单发生退款时，优惠券按原规则退回：未过期可继续使用，已过期不补发。\n5. 团购券、秒杀券属于特殊券种，退款规则以活动页说明为准。\n6. 优惠券不可兑换现金，不找零。",
+            "score": 0.7269
+          },
+          {
+            "chunk_id": "doc_2_chunk_0",
+            "document_id": 2,
+            "chunk_index": 0,
+            "document_name": "coupon_campaigns.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 优惠券活动规则\n\n1. 新人券：新用户注册后 7 天内有效，满 99 减 20，仅限首单使用。\n2. 618 大促券：2026-06-01 至 2026-06-20 使用，满 300 减 50，可与平台满减叠加。\n3. 双 11 秒杀券：2026-11-01 至 2026-11-15 使用，限量发放，不与其他优惠叠加。\n4. 团购券：仅限指定门店使用，有效期 30 天，退款需联系门店。\n5. ",
+            "score": 0.6758
+          },
+          {
+            "chunk_id": "doc_10_chunk_0",
+            "document_id": 10,
+            "chunk_index": 0,
+            "document_name": "promotion_rules.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 促销活动规则\n\n1. 预售商品需先付定金，尾款在指定时间内支付，逾期定金不退。\n2. 满减活动按商品实付金额计算，不含运费。\n3. 平台满减与店铺优惠券可叠加，具体以活动页为准。\n4. 秒杀商品数量有限，先到先得，不保证所有用户都能抢到。\n5. 活动商品退款时，优惠按比例退回，具体以订单页为准。\n6. 促销规则与优惠券规则冲突时，以活动页说明为准。",
+            "score": 0.5598
+          }
+        ],
+        "recall": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "coupon_rules.md",
+        "latency_ms": 3422,
+        "usage": {
+          "input": 993,
+          "output": 106,
+          "total": 1099
+        },
+        "judged": null
+      },
+      {
+        "id": "n008",
+        "category": "normal",
+        "question": "优惠券过期了还能用吗？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "不能，优惠券过期后不可使用，不支持延期或补发。",
+        "citations": [
+          {
+            "chunk_id": "doc_3_chunk_0",
+            "document_id": 3,
+            "chunk_index": 0,
+            "document_name": "coupon_rules.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 优惠券规则\n\n1. 优惠券分为满减券、折扣券、品类券；同一订单默认只能使用一张优惠券。\n2. 优惠券不可叠加使用，除非活动页明确标注“可叠加”。\n3. 优惠券过期后不可使用，不支持延期或补发。\n4. 使用优惠券的订单发生退款时，优惠券按原规则退回：未过期可继续使用，已过期不补发。\n5. 团购券、秒杀券属于特殊券种，退款规则以活动页说明为准。\n6. 优惠券不可兑换现金，不找零。",
+            "score": 0.6997
+          }
+        ],
+        "recall": 1.0,
+        "mrr": 1.0,
+        "ndcg": 0.6131471927654584,
+        "top1_document": "coupon_rules.md",
+        "latency_ms": 1092,
+        "usage": {
+          "input": 981,
+          "output": 22,
+          "total": 1003
+        },
+        "judged": null
+      },
+      {
+        "id": "n009",
+        "category": "normal",
+        "question": "使用优惠券的订单退款，优惠券会退吗？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "是的，使用优惠券的订单发生退款时，优惠券会按原规则退回：未过期的优惠券可继续使用，已过期的不补发。 \n此外，若因平台原因取消订单，活动券将按原有效期退回。",
+        "citations": [],
+        "recall": 1.0,
+        "mrr": 1.0,
+        "ndcg": 1.0,
+        "top1_document": "coupon_rules.md",
+        "latency_ms": 3322,
+        "usage": {
+          "input": 1010,
+          "output": 66,
+          "total": 1076
+        },
+        "judged": null
+      },
+      {
+        "id": "n010",
+        "category": "normal",
+        "question": "会员退款有免运费权益吗？",
+        "should_reject": false,
+        "refused": false,
+        "reason": "ok",
+        "answer": "是的，会员退款有免运费权益。根据2026版退款政策，会员每年可享受一次免运费退款权益；该权益在会员权益说明中也有明确提及。",
+        "citations": [
+          {
+            "chunk_id": "doc_12_chunk_0",
+            "document_id": 12,
+            "chunk_index": 0,
+            "document_name": "refund_policy_v2.md",
+            "version": null,
+            "parent_chunk_id": null,
+            "content_preview": "# 退款政策（2026 版）\n\n生效时间：2026-07-01 起\n\n1. 消费者自签收之日起 15 天内可申请无理由退款。\n2. 生鲜、定制商品、已拆封的贴身用品不支持无理由退款。\n3. 退款审核通过后，款项按原支付路径退回，预计 1-3 个工作日到账。\n4. 超过 15 天的退款申请需联系人工客服，由平台根据实际情况审核。\n5. 运费规则：无理由退款由消费者承担退回运费；质量问题由平台承担。\n",
+            "score": 0.7162
+          }
+        ],
+        "recall": 1.0,
+        "mrr": 0.5,
+        "ndcg": 0.6309297535714575,
+        "top1_document": "member_policy.md",
+        "latency_ms": 1759,
+        "usage": {
+          "input": 993,
+          "output": 50,
+          "total": 1043
+        },
+        "judged": null
+      }
+    ]
+  }
+}
