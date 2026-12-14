@@ -132,6 +132,8 @@ public class AgentOrderService {
         vo.setOrderId(order.getId());
         vo.setUserId(order.getUserId());
         vo.setVoucherId(order.getVoucherId());
+        Voucher voucher = voucherMapper.selectById(order.getVoucherId());
+        vo.setVoucherTitle(voucher == null ? null : voucher.getTitle());
         vo.setStatus(OrderStatus.name(order.getStatus()));
         vo.setAmount(amountOfOrder(order));
         vo.setCreatedAt(order.getCreateTime());

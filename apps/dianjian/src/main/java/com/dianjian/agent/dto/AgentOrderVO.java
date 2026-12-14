@@ -19,6 +19,9 @@ public class AgentOrderVO {
 
     private Long voucherId;
 
+    /** 券标题，供客服/客户展示，避免只显示 voucherId */
+    private String voucherTitle;
+
     /** UNPAID / PAID / USED / CANCELLED / REFUNDING / REFUNDED */
     private String status;
 

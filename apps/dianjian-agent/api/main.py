@@ -8,7 +8,7 @@ import re
 import time
 import uuid
 from collections import defaultdict, deque
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -86,6 +86,7 @@ from storage.after_sales import (
     create_refund_proposal,
     save_chat_attachment,
     mark_refund_executed,
+    list_refunds_for_reconciliation,
     cancel_refund,
     claim_handoff,
     claim_session_turn,
@@ -171,6 +172,7 @@ async def lifespan(app: FastAPI):
     )
 
     await mcp_client.connect()
+    reconcile_task = asyncio.create_task(_refund_reconcile_loop())
 
     count = await long_term_memory.load_knowledge_base(
         str(PROJECT_ROOT / "knowledge_base")
@@ -185,6 +187,9 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    reconcile_task.cancel()
+    with suppress(asyncio.CancelledError):
+        await reconcile_task
     await mcp_client.close()
     await close_checkpoint()
     graph = None
@@ -2440,6 +2445,48 @@ async def _sync_java_role(user: dict) -> bool:
         # 不让角色同步失败阻断登录/管理操作，但必须留下可排查日志。
         logger.warning("sync java role failed, user=%s, error=%s", external_id, exc)
         return False
+
+
+async def _reconcile_java_refunds_once() -> None:
+    """主动对账：把 Java 已完成的退款状态回写到 Agent 本地提案。"""
+    if order_backend() != "java":
+        return
+    rows = await asyncio.to_thread(list_refunds_for_reconciliation)
+    for row in rows:
+        refund_id = str(row.get("id") or "")
+        java_refund_id = str(row.get("java_refund_id") or "")
+        if not refund_id or not java_refund_id:
+            continue
+        token = await get_java_token(str(row.get("user_id") or ""))
+        if not token:
+            continue
+        try:
+            java_refund = await java_api_client.get_refund_status(
+                java_refund_id, user_token=token
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("reconcile refund %s failed: %s", refund_id, exc)
+            continue
+        status = str(java_refund.get("status") or "")
+        if status and status != str(row.get("java_status") or ""):
+            await asyncio.to_thread(
+                mark_refund_executed, refund_id, java_refund_id, status
+            )
+            logger.info(
+                "reconciled refund %s java_status=%s", refund_id, status
+            )
+
+
+async def _refund_reconcile_loop() -> None:
+    interval = max(10, int(os.getenv("REFUND_RECONCILE_INTERVAL_SECONDS", "60")))
+    while True:
+        try:
+            await _reconcile_java_refunds_once()
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("refund reconcile loop failed: %s", exc)
+        await asyncio.sleep(interval)
 
 
 @app.get("/api/auth/handoff")

@@ -508,6 +508,24 @@ def has_recent_refund_proposal(
     return row is not None
 
 
+def list_refunds_for_reconciliation(limit: int = 100) -> list[dict]:
+    """返回仍需主动对账的退款：已有 Java 单号且尚未到终态。"""
+    with closing(_connect()) as db:
+        rows = db.execute(
+            """
+            SELECT id, user_id, java_refund_id, java_status
+            FROM refund_requests
+            WHERE java_refund_id IS NOT NULL
+              AND TRIM(java_refund_id) != ''
+              AND (java_status IS NULL OR java_status NOT IN ('REFUNDED', 'REJECTED'))
+            ORDER BY created_at ASC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def mark_refund_executed(
     refund_id: str, java_refund_id: str, java_status: str
 ) -> bool:

@@ -21,9 +21,12 @@ def normalize_java_order(order: dict) -> dict:
         "status": str(order.get("status") or "").lower(),
         "amount_cents": order.get("amount"),
         "product": (
-            f"券 {order.get('voucherId')}"
-            if order.get("voucherId")
-            else "Java 订单"
+            order.get("voucherTitle")
+            or (
+                f"券 {order.get('voucherId')}"
+                if order.get("voucherId")
+                else "Java 订单"
+            )
         ),
         "product_type": "normal",
         "delivered_at": order.get("payTime") or order.get("createdAt"),
