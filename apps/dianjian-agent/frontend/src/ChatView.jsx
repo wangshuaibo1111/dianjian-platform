@@ -723,7 +723,7 @@ export default function ChatView({ user, onLogout }) {
             </div>
           )}
           <form className="composer" onSubmit={send}>
-            <label className="image-attach" title="上传商品图/订单截图">
+            <label className="image-attach" title="上传商品图或订单截图" aria-label="上传商品图或订单截图">
               <input
                 ref={imageInputRef}
                 type="file"
@@ -731,7 +731,9 @@ export default function ChatView({ user, onLogout }) {
                 multiple
                 onChange={(event) => addImages(event.target.files)}
               />
-              📎
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21.4 11.1 12.2 20.3a5.8 5.8 0 0 1-8.2-8.2l8.6-8.6a3.9 3.9 0 0 1 5.5 5.5l-8.6 8.6a2 2 0 0 1-2.8-2.8l7.8-7.8" />
+              </svg>
             </label>
             <textarea
               value={input}
