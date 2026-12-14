@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getBlog, getBlogLikes, likeBlog, isFollowing, followUser } from "../api.js";
-import { Cover, EmptyState } from "../components/Shared.jsx";
+import { Cover, EmptyState, ImageLightbox } from "../components/Shared.jsx";
 
 export default function BlogDetailPage({ id, user, onBack }) {
   const [blog, setBlog] = useState(null);
@@ -8,6 +8,7 @@ export default function BlogDetailPage({ id, user, onBack }) {
   const [following, setFollowing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [zoom, setZoom] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +60,7 @@ export default function BlogDetailPage({ id, user, onBack }) {
           {!isSelf && <button className="button button-ghost" onClick={toggleFollow}>{following ? "已关注" : "关注作者"}</button>}
           <button className={`like-button ${blog.isLike ? "liked" : ""}`} onClick={handleLike}>♥ {blog.liked ?? 0}</button>
         </div>
-        {images.length > 0 && <div className="blog-detail-images">{images.map((src, index) => <img key={index} src={src} alt={`笔记图片 ${index + 1}`} />)}</div>}
+        {images.length > 0 && <div className="blog-detail-images">{images.map((src, index) => <img key={index} src={src} alt={`笔记图片 ${index + 1}`} style={{ cursor: "zoom-in" }} onClick={() => setZoom(src)} />)}</div>}
         {!images.length && <Cover value={blog.images} label={blog.title} className="blog-detail-cover" kind="blog" />}
         <div className="blog-content">{blog.content || "作者还没有写正文。"}</div>
         {likes.length > 0 && (
@@ -69,6 +70,7 @@ export default function BlogDetailPage({ id, user, onBack }) {
           </div>
         )}
       </article>
+      <ImageLightbox src={zoom} onClose={() => setZoom("")} />
     </main>
   );
 }

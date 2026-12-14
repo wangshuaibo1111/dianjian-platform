@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 
 export function firstImage(value) {
   if (!value) return "";
@@ -6,11 +7,42 @@ export function firstImage(value) {
   return /^https?:\/\//i.test(first) || first.startsWith("/blogs/") ? first : "";
 }
 
-export function Cover({ value, label = "店", className = "", kind = "shop" }) {
+export function ImageLightbox({ src, onClose }) {
+  useEffect(() => {
+    if (!src) return undefined;
+    const onKey = (event) => { if (event.key === "Escape") onClose?.(); };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [src, onClose]);
+  if (!src) return null;
+  return createPortal(
+    <div className="image-lightbox" role="dialog" aria-modal="true" onClick={onClose}>
+      <button className="image-lightbox-close" onClick={onClose} aria-label="关闭图片">×</button>
+      <img src={src} alt="笔记图片大图" onClick={(event) => event.stopPropagation()} />
+    </div>,
+    document.body,
+  );
+}
+
+export function Cover({ value, label = "店", className = "", kind = "shop", onZoom }) {
   const src = firstImage(value);
   const initial = (label || "店").slice(0, 1);
   if (src) {
-    return <img className={`cover ${className}`} src={src} alt={label} loading="lazy" />;
+    return (
+      <img
+        className={`cover ${className}`}
+        src={src}
+        alt={label}
+        loading="lazy"
+        onClick={onZoom ? (event) => { event.stopPropagation(); onZoom(src); } : undefined}
+        style={onZoom ? { cursor: "zoom-in" } : undefined}
+      />
+    );
   }
   return (
     <div className={`cover cover-fallback ${kind === "blog" ? "cover-blog" : ""} ${className}`} aria-hidden="true">
@@ -70,10 +102,11 @@ export function ShopCard({ shop, onOpen }) {
 
 export function BlogCard({ blog, onOpen, onLike, compact = false }) {
   const liked = useMemo(() => Number(blog.liked || 0), [blog.liked]);
+  const [zoom, setZoom] = useState("");
   return (
     <article className={`blog-card ${compact ? "compact" : ""}`}>
       <button className="card-cover-button" onClick={() => onOpen(blog.id)}>
-        <Cover value={blog.images} label={blog.title || "笔记"} className="blog-cover" kind="blog" />
+        <Cover value={blog.images} label={blog.title || "笔记"} className="blog-cover" kind="blog" onZoom={setZoom} />
       </button>
       <div className="blog-card-body">
         <button className="card-title" onClick={() => onOpen(blog.id)}>{blog.title || "无标题笔记"}</button>
@@ -85,6 +118,7 @@ export function BlogCard({ blog, onOpen, onLike, compact = false }) {
           </button>
         </div>
       </div>
+      <ImageLightbox src={zoom} onClose={() => setZoom("")} />
     </article>
   );
 }

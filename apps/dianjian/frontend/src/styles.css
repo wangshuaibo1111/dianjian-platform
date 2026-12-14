@@ -262,10 +262,10 @@ h1, h2, h3, p { margin: 0; }
 .page-hero.small h1 { margin: 12px 0 8px; font-size: clamp(32px, 4vw, 44px); letter-spacing: -0.05em; }
 .page-hero.small p { max-width: 620px; color: var(--ink-soft); font-size: 13px; line-height: 1.8; }
 .page-hero.small .button { margin-top: 18px; }
-.search-form { display: flex; gap: 8px; max-width: 560px; margin-top: 22px; }
-.search-form input { flex: 1; height: 46px; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff; padding: 0 17px; outline: none; font-size: 13px; }
+.search-form { display: flex; align-items: center; gap: 8px; max-width: 560px; margin-top: 22px; }
+.search-form input { flex: 1; height: 48px; min-height: 48px; box-sizing: border-box; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff; padding: 0 17px; outline: none; font-size: 13px; }
 .search-form input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(23,23,23,0.06); }
-.search-form .button { min-height: 46px; }
+.search-form .button, .page-hero.small .search-form .button { height: 48px; min-height: 48px; box-sizing: border-box; margin-top: 0; padding: 0 20px; }
 .type-filters { margin-top: -4px; margin-bottom: 28px; }
 .spaced { margin-top: 34px; }
 .loading-state { padding: 70px 0; text-align: center; color: var(--ink-soft); font-size: 13px; }
@@ -458,3 +458,19 @@ h1, h2, h3, p { margin: 0; }
 .editor-image button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--ink-soft); line-height: 1; }
 .editor-image button:hover { color: var(--danger); }
 @media (max-width: 760px) { .nearby-shops { grid-template-columns: 1fr; } }
+
+/* 发布笔记：自定义上传按钮 */
+.upload-zone { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px dashed var(--line-strong); border-radius: 14px; background: #fffaf6; cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.upload-zone:hover { border-color: var(--orange); background: var(--orange-soft); transform: translateY(-1px); }
+.upload-zone.busy { opacity: .65; cursor: wait; }
+.upload-zone-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--orange); color: #fff; font-size: 22px; line-height: 1; flex: 0 0 auto; box-shadow: 0 8px 18px rgba(255,107,53,.2); }
+.upload-zone-copy { display: grid; gap: 3px; }
+.upload-zone-copy strong { font-size: 13px; color: var(--ink); }
+.upload-zone-copy span { font-size: 10px; color: var(--ink-soft); }
+
+/* 图片放大查看 */
+.image-lightbox { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 40px; background: rgba(15, 15, 15, .86); backdrop-filter: blur(4px); animation: lightbox-in .18s ease-out; }
+.image-lightbox img { max-width: min(1100px, 92vw); max-height: 86vh; object-fit: contain; border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.5); }
+.image-lightbox-close { position: fixed; top: 20px; right: 24px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 26px; line-height: 1; }
+.image-lightbox-close:hover { background: rgba(255,255,255,.25); }
+@keyframes lightbox-in { from { opacity: 0; } to { opacity: 1; } }

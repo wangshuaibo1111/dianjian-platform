@@ -140,9 +140,15 @@ export default function BlogEditPage({ onCancel, onPublished }) {
         </div>
 
         <div className="field">
-          <span>笔记图片（本地上传，可多张）</span>
-          <input type="file" accept="image/*" multiple onChange={handleFiles} disabled={uploading} />
-          {uploading && <p className="muted">正在上传图片...</p>}
+          <span>笔记图片</span>
+          <label className={`upload-zone ${uploading ? "busy" : ""}`}>
+            <input type="file" accept="image/*" multiple onChange={handleFiles} disabled={uploading} hidden />
+            <span className="upload-zone-icon">＋</span>
+            <span className="upload-zone-copy">
+              <strong>{uploading ? "正在上传..." : "上传图片"}</strong>
+              <span>支持 JPG / PNG / WebP，可多选</span>
+            </span>
+          </label>
           {previews.length > 0 && (
             <div className="editor-images">
               {previews.map((src) => (
@@ -153,7 +159,6 @@ export default function BlogEditPage({ onCancel, onPublished }) {
               ))}
             </div>
           )}
-          <input value={form.images} onChange={(event) => update("images", event.target.value)} placeholder="也可以粘贴图片 URL，多张用英文逗号分隔" />
         </div>
 
         <label className="field">
