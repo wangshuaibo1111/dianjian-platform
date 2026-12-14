@@ -1,4 +1,5 @@
-export const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+// 生产环境走同源 /api（由门户 Nginx 反代到 Agent），本地 Vite 也代理到 8000。
+export const API_URL = import.meta.env.VITE_API_URL || "";
 
 // B10：token 已迁移到 httpOnly Cookie（后端 Set-Cookie），
 // 前端不再读写 localStorage；跨端口请求需 credentials: "include"。

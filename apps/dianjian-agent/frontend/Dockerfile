@@ -1,7 +1,7 @@
 # 构建参数：API 地址在 build 时注入（compose 里默认指向宿主机 8000 端口）。
 FROM node:22-alpine AS build
 WORKDIR /app
-ARG VITE_API_URL=http://localhost:8000
+ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
 ARG VITE_ALLOW_LOCAL_LOGIN=true
 ENV VITE_ALLOW_LOCAL_LOGIN=$VITE_ALLOW_LOCAL_LOGIN
