@@ -172,6 +172,24 @@ function TraceChips({ meta }) {
   );
 }
 
+function attachHistoryImages(messages, attachments) {
+  const result = (messages || []).map((message) => ({ ...message }));
+  const userIndexes = result
+    .map((message, index) => (message.role === "user" ? index : -1))
+    .filter((index) => index >= 0);
+  if (!userIndexes.length || !attachments?.length) return result;
+  for (const attachment of attachments) {
+    const created = Date.parse(attachment.created_at || "");
+    let index = userIndexes.find((candidate) => {
+      const stamp = Date.parse(result[candidate].timestamp || "");
+      return Number.isFinite(created) && Number.isFinite(stamp) && stamp >= created;
+    });
+    if (index === undefined) index = userIndexes[userIndexes.length - 1];
+    result[index].attachments = [...(result[index].attachments || []), attachment];
+  }
+  return result;
+}
+
 export default function ChatView({ user, onLogout }) {
   // 平台管理型角色：管理员进管理后台，客服进工作台，普通用户才看个人会话/售后。
   const isAdmin = user.role === "admin";
@@ -180,7 +198,6 @@ export default function ChatView({ user, onLogout }) {
   const [sessionId, setSessionId] = useState(() => crypto.randomUUID());
   const [sessions, setSessions] = useState([]);
   const [messages, setMessages] = useState([]);
-  const [historyAttachments, setHistoryAttachments] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -236,8 +253,8 @@ export default function ChatView({ user, onLogout }) {
     try {
       const data = await api(`/api/history/${id}`);
       setSessionId(id);
-      setMessages(data.messages || []);
-      setHistoryAttachments(data.attachments || []);
+      // 图片跟随对应的用户消息展示，不再单独放在顶部图库。
+      setMessages(attachHistoryImages(data.messages || [], data.attachments || []));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -433,7 +450,6 @@ export default function ChatView({ user, onLogout }) {
     setShowNav(false);
     setSessionId(crypto.randomUUID());
     setMessages([]);
-    setHistoryAttachments([]);
     setError("");
   }
 
@@ -608,21 +624,6 @@ export default function ChatView({ user, onLogout }) {
               <p className="chat-subtitle">{currentTitle}</p>
             </div>
           </div>
-          {historyAttachments.length > 0 && (
-            <div className="history-attachments">
-              <span className="muted">本会话上传的图片</span>
-              <div className="history-attachment-list">
-                {historyAttachments.map((attachment, index) => (
-                  <AttachmentImage
-                    key={attachment.id}
-                    attachment={attachment}
-                    alt={`本会话图片 ${index + 1}`}
-                    onClick={setImagePreview}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
           <div className="messages">
             {loadingHistory && <div className="loading-state">正在加载会话...</div>}
             {!loadingHistory && messages.length === 0 && (
@@ -670,15 +671,23 @@ export default function ChatView({ user, onLogout }) {
                       ) : (
                         <div className="bubble">
                           {message.content}
-                          {message.images?.length > 0 && (
+                          {(message.images?.length > 0 || message.attachments?.length > 0) && (
                             <div className="bubble-images">
-                              {message.images.map((image, imageIndex) => (
+                              {(message.images || []).map((image, imageIndex) => (
                                 <img
                                   key={`${index}-image-${imageIndex}`}
                                   src={image}
                                   alt={`用户上传图片 ${imageIndex + 1}`}
                                   style={{ cursor: "zoom-in" }}
                                   onClick={() => setImagePreview(image)}
+                                />
+                              ))}
+                              {(message.attachments || []).map((attachment, imageIndex) => (
+                                <AttachmentImage
+                                  key={`${index}-attachment-${attachment.id}`}
+                                  attachment={attachment}
+                                  alt={`用户上传图片 ${imageIndex + 1}`}
+                                  onClick={setImagePreview}
                                 />
                               ))}
                             </div>
