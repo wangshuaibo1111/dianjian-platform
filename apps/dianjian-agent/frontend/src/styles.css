@@ -1074,3 +1074,21 @@ button:focus-visible, .text-button:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* 管理员服务状态 */
+.system-status-card { margin-bottom: 16px; }
+.system-status-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.system-status { display: flex; align-items: center; gap: 9px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #faf8f4; }
+.system-status-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink-soft); flex: 0 0 auto; }
+.system-status.ok .system-status-dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(24,160,106,.12); }
+.system-status.down .system-status-dot { background: var(--danger); box-shadow: 0 0 0 4px rgba(212,56,13,.12); }
+.system-status div { display: grid; gap: 2px; }
+.system-status strong { font-size: 12px; }
+.system-status span { font-size: 10px; color: var(--ink-soft); }
+@media (max-width: 760px) { .system-status-grid { grid-template-columns: 1fr; } }
+
+/* 知识库状态摘要 */
+.knowledge-summary { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 12px 0 14px; color: var(--ink-soft); font-size: 11px; }
+.knowledge-summary strong { color: var(--ink); font-size: 14px; margin-left: 3px; }
+.knowledge-summary .ok strong { color: var(--ok); }
+.knowledge-summary .bad strong { color: var(--danger); }

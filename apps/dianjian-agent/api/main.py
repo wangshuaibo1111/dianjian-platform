@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi import Depends, Query, status
 import jwt
+import httpx
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 from langchain_core.messages import AIMessage, HumanMessage
@@ -1725,10 +1726,27 @@ def admin_users(
     return {"users": list_users(limit, offset, role)}
 
 
+async def _probe_service(base_url: str, path: str = "/") -> str:
+    """只返回粗粒度状态，避免管理员面板暴露依赖内部细节。"""
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(2.0, connect=1.0), trust_env=False) as client:
+            response = await client.get(base_url.rstrip("/") + path)
+        return "ok" if response.status_code < 500 else f"http-{response.status_code}"
+    except Exception:  # noqa: BLE001 - 状态面板只需要 down
+        return "down"
+
+
 @app.get("/api/admin/overview")
-def admin_overview(admin: dict = Depends(require_role("admin"))):
-    """管理员概览：退款状态、待处理/失败工单、等待恢复与账号分布。"""
-    return {**admin_refund_counts(), "users": count_users_by_role()}
+async def admin_overview(admin: dict = Depends(require_role("admin"))):
+    """管理员概览：退款状态、待处理/失败工单、等待恢复、账号分布与服务状态。"""
+    java_url = os.getenv("JAVA_BASE_URL", "http://dianjian-app:8081")
+    rag_url = os.getenv("RAG_BASE_URL", "http://langchain-rag:8001")
+    system = {
+        "agent": "ok",
+        "java": await _probe_service(java_url, "/actuator/health"),
+        "rag": await _probe_service(rag_url, "/"),
+    }
+    return {**admin_refund_counts(), "users": count_users_by_role(), "system": system}
 
 
 @app.get("/api/admin/refunds")

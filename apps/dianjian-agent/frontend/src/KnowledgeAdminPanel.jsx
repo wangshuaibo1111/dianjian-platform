@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiForm } from "./api.js";
 import Toast from "./Toast.jsx";
+import { summarizeDocuments, documentError } from "./knowledgeStatus.js";
 
 const statusLabels = {
   pending: "排队中",
@@ -27,6 +28,7 @@ export default function KnowledgeAdminPanel() {
     effective_to: "",
   });
   const fileRef = useRef(null);
+  const summary = summarizeDocuments(documents);
   const closeNotice = useCallback(() => setNotice(""), []);
 
   const load = useCallback(async () => {
@@ -168,6 +170,12 @@ export default function KnowledgeAdminPanel() {
       </form>
 
       {error && <p className="error" role="alert">{error}</p>}
+      <div className="knowledge-summary">
+        <span>共 <strong>{summary.total}</strong> 篇</span>
+        <span className="ok">就绪 <strong>{summary.ready}</strong></span>
+        <span>处理中 <strong>{summary.processing}</strong></span>
+        <span className={summary.failed ? "bad" : ""}>失败 <strong>{summary.failed}</strong></span>
+      </div>
       {loading ? <p className="muted">正在加载知识文档...</p> : (
         <>
           <p className="muted">共 {total} 篇（{visibility === "public" ? "公开" : "内部"}）</p>
@@ -184,7 +192,10 @@ export default function KnowledgeAdminPanel() {
                     <td>{document.filename}</td>
                     <td>{document.doc_type}</td>
                     <td>{document.version}</td>
-                    <td>{statusLabels[document.status] || document.status}</td>
+                    <td title={documentError(document)}>
+                      <span className={document.status === "failed" ? "error" : ""}>{statusLabels[document.status] || document.status}</span>
+                      {document.status === "failed" && documentError(document) && <span className="muted"> · {documentError(document)}</span>}
+                    </td>
                     <td>{document.chunk_count ?? 0}</td>
                     <td>{document.created_at ? new Date(document.created_at).toLocaleString("zh-CN") : "—"}</td>
                     <td>

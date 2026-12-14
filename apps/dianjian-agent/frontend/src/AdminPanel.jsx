@@ -87,8 +87,25 @@ function Overview({ data }) {
     ["等待恢复", data.pending_resume],
   ];
   const users = data.users || {};
+  const system = data.system || {};
+  const systemItems = [
+    ["Agent", system.agent],
+    ["Java 权威层", system.java],
+    ["RAG 知识服务", system.rag],
+  ];
   return (
     <>
+      <section className="panel-card system-status-card">
+        <h3>服务状态</h3>
+        <div className="system-status-grid">
+          {systemItems.map(([label, value]) => (
+            <div className={`system-status ${value === "ok" ? "ok" : "down"}`} key={label}>
+              <span className="system-status-dot" />
+              <div><strong>{label}</strong><span>{value || "未知"}</span></div>
+            </div>
+          ))}
+        </div>
+      </section>
       <div className="admin-stat-grid">
         {stats.map(([label, value]) => (
           <div className="admin-stat" key={label}>
