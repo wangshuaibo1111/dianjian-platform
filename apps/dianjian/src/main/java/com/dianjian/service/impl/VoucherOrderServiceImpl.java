@@ -5,10 +5,12 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.dianjian.dto.Result;
 import com.dianjian.dto.SeckillOrderCreateResult;
 import com.dianjian.dto.UserDTO;
+import com.dianjian.entity.SeckillVoucher;
 import com.dianjian.entity.Voucher;
 import com.dianjian.entity.VoucherOrder;
 import com.dianjian.mapper.VoucherMapper;
 import com.dianjian.mapper.VoucherOrderMapper;
+import com.dianjian.service.ISeckillVoucherService;
 import com.dianjian.service.IVoucherOrderService;
 import com.dianjian.utils.RedisIdWorker;
 import com.dianjian.utils.UserHolder;
@@ -55,6 +57,8 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
 
     @Resource
     private VoucherMapper voucherMapper;
+    @Resource
+    private ISeckillVoucherService seckillVoucherService;
 
     private static final DefaultRedisScript<Long> SECKILL_SCRIPT;
 
@@ -188,6 +192,18 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
 
     @Override
     public Result seckillVoucher(Long voucherId) {
+        // 活动时间必须先校验；Lua 只负责原子扣库存，不能替代业务时间判断。
+        SeckillVoucher activity = seckillVoucherService.getById(voucherId);
+        if (activity == null) {
+            return Result.fail("秒杀活动不存在");
+        }
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        if (activity.getBeginTime() != null && now.isBefore(activity.getBeginTime())) {
+            return Result.fail("秒杀尚未开始");
+        }
+        if (activity.getEndTime() != null && now.isAfter(activity.getEndTime())) {
+            return Result.fail("秒杀已经结束");
+        }
         Long userId = UserHolder.getUser().getId();
         long orderId = redisIdWorker.nextId("order");
         // 1.执行lua脚本

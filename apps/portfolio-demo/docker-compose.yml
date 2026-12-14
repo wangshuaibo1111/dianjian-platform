@@ -28,6 +28,7 @@ services:
       - ../dianjian/src/main/resources/db/migration/V20261204_01__add_uk_user_follow.sql:/docker-entrypoint-initdb.d/04-uk-user-follow.sql:ro
       - ../dianjian/src/main/resources/db/migration/V20261207_01__add_agent_authority_layer.sql:/docker-entrypoint-initdb.d/05-agent-authority.sql:ro
       - ../dianjian/src/main/resources/db/migration/V20261214_01__seed_demo_seckill_voucher.sql:/docker-entrypoint-initdb.d/06-demo-seckill.sql:ro
+      - ../dianjian/src/main/resources/db/migration/V20261214_02__add_user_role.sql:/docker-entrypoint-initdb.d/07-user-role.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
       interval: 5s

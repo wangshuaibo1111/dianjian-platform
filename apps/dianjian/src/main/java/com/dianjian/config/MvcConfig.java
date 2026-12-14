@@ -2,6 +2,7 @@ package com.dianjian.config;
 
 import com.dianjian.agent.config.AgentProperties;
 import com.dianjian.agent.security.AgentServiceTokenInterceptor;
+import com.dianjian.utils.AdminInterceptor;
 import com.dianjian.utils.LoginInterceptor;
 import com.dianjian.utils.RefreshTokenInterceptor;
 import org.springframework.context.annotation.Configuration;
@@ -40,6 +41,10 @@ public class MvcConfig implements WebMvcConfigurer {
                 ).order(1);
         // token刷新的拦截器
         registry.addInterceptor(new RefreshTokenInterceptor(stringRedisTemplate)).addPathPatterns("/**").order(0);
+        // 管理写接口：GET 仍然公开；POST/PUT 必须 admin。
+        registry.addInterceptor(new AdminInterceptor())
+                .addPathPatterns("/shop/**", "/voucher/**")
+                .order(1);
         // Agent 服务间令牌：只保护 /api/agent/**，与用户登录态叠加生效
         // 顺序在登录拦截器之后，保证未登录先返回 401，再接令牌校验
         registry.addInterceptor(new AgentServiceTokenInterceptor(agentProperties))

@@ -53,6 +53,11 @@ public class User implements Serializable {
     private String icon = "";
 
     /**
+     * 角色：user / agent / admin（平台管理）
+     */
+    private String role;
+
+    /**
      * 创建时间
      */
     private LocalDateTime createTime;
