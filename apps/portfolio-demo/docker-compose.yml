@@ -16,7 +16,7 @@ services:
       # Java 侧使用 mysql-connector-java 5.1，需要 native password
       - --default-authentication-plugin=mysql_native_password
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
       MYSQL_DATABASE: dianjian
     ports:
       - "3308:3306"
@@ -30,7 +30,7 @@ services:
       - ../dianjian/src/main/resources/db/migration/V20261214_01__seed_demo_seckill_voucher.sql:/docker-entrypoint-initdb.d/06-demo-seckill.sql:ro
       - ../dianjian/src/main/resources/db/migration/V20261214_02__add_user_role.sql:/docker-entrypoint-initdb.d/07-user-role.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
       retries: 30
@@ -50,15 +50,15 @@ services:
     environment:
       DB_URL: jdbc:mysql://mysql:3306/dianjian?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
       DB_USERNAME: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:-change-me-agent-service-token}
-      AGENT_CONFIRM_SECRET: ${AGENT_CONFIRM_SECRET:-change-me-agent-confirm-secret}
+      AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:?set AGENT_SERVICE_TOKEN in .env}
+      AGENT_CONFIRM_SECRET: ${AGENT_CONFIRM_SECRET:?set AGENT_CONFIRM_SECRET in .env}
       AGENT_REFUND_WINDOW_DAYS: 7
       AGENT_REFUND_COMPLETE_DELAY_SECONDS: 60
       # 仅本机演示：前台可读取 Redis 验证码；生产必须 false。
-      DEMO_LOGIN_ENABLED: "true"
+      DEMO_LOGIN_ENABLED: "${DEMO_LOGIN_ENABLED:-true}"
     depends_on:
       mysql:
         condition: service_healthy
@@ -86,8 +86,8 @@ services:
       APP_HOST: 0.0.0.0
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
-      RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:-change-me-rag-service-token}
-      JWT_SECRET_KEY: ${RAG_JWT_SECRET_KEY:-change-me-rag-jwt-secret-32-chars}
+      RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:?set RAG_SERVICE_TOKEN in .env}
+      JWT_SECRET_KEY: ${RAG_JWT_SECRET_KEY:?set RAG_JWT_SECRET_KEY in .env}
       TRACE_ENABLED: "false"
     volumes:
       - ../langchain-rag/data:/app/data
@@ -102,32 +102,33 @@ services:
       MODEL_NAME: ${MODEL_NAME:-qwen-plus}
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-v3}
-      JWT_SECRET_KEY: ${AGENT_JWT_SECRET_KEY:-change-me-agent-jwt-secret-32-chars}
+      JWT_SECRET_KEY: ${AGENT_JWT_SECRET_KEY:?set AGENT_JWT_SECRET_KEY in .env}
       # 演示/评测需要本地注册；公网部署应改为 false，只保留统一登录。
       ALLOW_LOCAL_LOGIN: "${ALLOW_LOCAL_LOGIN:-true}"
-      COOKIE_SECURE: "false"
+      APP_ENV: "${APP_ENV:-development}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:8080,http://localhost:5173}
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
       MYSQL_USER: root
-      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: dianjian_agent
       REDIS_URL: redis://redis:6379/1
       DIANJIAN_REDIS_URL: redis://redis:6379/0
       JAVA_BASE_URL: http://dianjian-app:8081
-      AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:-change-me-agent-service-token}
-      AGENT_CONFIRM_SECRET: ${AGENT_CONFIRM_SECRET:-change-me-agent-confirm-secret}
-      AGENT_TOKEN_ENC_KEY: ${AGENT_TOKEN_ENC_KEY:-change-me-agent-token-encryption-key}
+      AGENT_SERVICE_TOKEN: ${AGENT_SERVICE_TOKEN:?set AGENT_SERVICE_TOKEN in .env}
+      AGENT_CONFIRM_SECRET: ${AGENT_CONFIRM_SECRET:?set AGENT_CONFIRM_SECRET in .env}
+      AGENT_TOKEN_ENC_KEY: ${AGENT_TOKEN_ENC_KEY:?set AGENT_TOKEN_ENC_KEY in .env}
       JAVA_TOKEN_TTL_SECONDS: 2160000
       # 演示环境放宽提案 TTL，避免人工审批/切换账号期间提案过期
       ACTION_PROPOSAL_TTL_SECONDS: "86400"
-      UNIFIED_LOGIN_DEMO: "true"
+      UNIFIED_LOGIN_DEMO: "${UNIFIED_LOGIN_DEMO:-true}"
       AGENT_PORTAL_URL: ${AGENT_PORTAL_URL:-http://localhost:8080}
       JAVA_EXECUTION_ENABLED: "true"
       ORDER_BACKEND: java
       KNOWLEDGE_BACKEND: remote
       RAG_BASE_URL: http://langchain-rag:8001
-      RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:-change-me-rag-service-token}
+      RAG_SERVICE_TOKEN: ${RAG_SERVICE_TOKEN:?set RAG_SERVICE_TOKEN in .env}
       # 客户 Agent 只查公开知识；内部知识留给未来客服工作台独立入口。
       RAG_VISIBILITY: "public"
     volumes:

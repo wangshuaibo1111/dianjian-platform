@@ -3,6 +3,10 @@ package com.dianjian.utils;
 public class RedisConstants {
     public static final String LOGIN_CODE_KEY = "login:code:";
     public static final Long LOGIN_CODE_TTL = 2L;
+    public static final String LOGIN_CODE_COOLDOWN_KEY = "login:code:cooldown:";
+    public static final String LOGIN_CODE_DAILY_KEY = "login:code:daily:";
+    public static final Long LOGIN_CODE_COOLDOWN_SECONDS = 60L;
+    public static final Long LOGIN_CODE_DAILY_LIMIT = 10L;
     public static final String LOGIN_USER_KEY = "login:token:";
     public static final Long LOGIN_USER_TTL = 36000L;
 

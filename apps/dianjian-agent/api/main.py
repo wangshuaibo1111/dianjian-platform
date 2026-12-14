@@ -1465,7 +1465,7 @@ async def retry_handoff_preparation(
 
 
 @app.post("/api/admin/users/role")
-def grant_user_role(
+async def grant_user_role(
     request: RoleGrantRequest,
     admin: dict = Depends(require_role("admin")),
 ):
@@ -1492,7 +1492,9 @@ def grant_user_role(
         raise HTTPException(
             status_code=404, detail={"error": "user_not_found", "message": "用户不存在"}
         )
-    return {"user": dict(row)}
+    user = dict(row)
+    synced = await _sync_java_role(user)
+    return {"user": user, "java_role_synced": synced}
 
 
 ADMIN_AUDIT_KINDS = {"account", "role", "knowledge", "compliance", "node", "tool", "model"}
@@ -1534,7 +1536,7 @@ def admin_create_user(
 
 
 @app.patch("/api/admin/users/{user_id}")
-def admin_update_user(
+async def admin_update_user(
     user_id: str,
     request: AdminUserUpdate,
     admin: dict = Depends(require_role("admin")),
@@ -1572,7 +1574,8 @@ def admin_update_user(
         raise HTTPException(status_code=400, detail="账号参数不合法") from exc
     if user is None:
         raise HTTPException(status_code=404, detail="账号不存在")
-    return {"user": user}
+    synced = await _sync_java_role(user)
+    return {"user": user, "java_role_synced": synced}
 
 
 @app.delete("/api/admin/users/{user_id}")
@@ -2406,6 +2409,7 @@ async def unified_login(
     user = upsert_external_user(external_id, username, phone)
     if user.get("disabled"):
         raise HTTPException(status_code=403, detail="账号已停用，请联系管理员")
+    await _sync_java_role(user)
 
     try:
         await java_token_store.save(user["id"], java_user_id, java_token)
@@ -2421,6 +2425,21 @@ async def unified_login(
 
 def _agent_portal_url() -> str:
     return os.getenv("AGENT_PORTAL_URL", "http://localhost:8080").rstrip("/")
+
+
+async def _sync_java_role(user: dict) -> bool:
+    """Agent 角色是平台角色源，Java 保留镜像供本地管理接口鉴权。"""
+    external_id = str(user.get("external_id") or "")
+    if not external_id.startswith("dianjian:"):
+        return True
+    java_user_id = external_id.split(":", 1)[1]
+    try:
+        await java_api_client.sync_user_role(java_user_id, str(user.get("role") or "user"))
+        return True
+    except Exception as exc:
+        # 不让角色同步失败阻断登录/管理操作，但必须留下可排查日志。
+        logger.warning("sync java role failed, user=%s, error=%s", external_id, exc)
+        return False
 
 
 @app.get("/api/auth/handoff")
@@ -2453,6 +2472,7 @@ async def handoff(
     user = upsert_external_user(f"dianjian:{java_user_id}", username, phone)
     if user.get("disabled"):
         raise HTTPException(status_code=403, detail="账号已停用，请联系管理员")
+    await _sync_java_role(user)
 
     java_token = str(java_user.get("javaToken") or "")
     if not java_token:

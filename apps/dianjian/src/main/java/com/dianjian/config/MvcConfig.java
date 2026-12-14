@@ -37,7 +37,9 @@ public class MvcConfig implements WebMvcConfigurer {
                         // 服务端代执行：服务令牌 + 确认令牌鉴权，不要求客户登录态。
                         "/api/agent/refunds/delegated",
                         // handoff ticket 消费：服务令牌 + 一次性 ticket，不要求客户登录态。
-                        "/api/agent/handoff/consume"
+                        "/api/agent/handoff/consume",
+                        // Agent 管理员改角色后同步到 Java；只校验服务令牌。
+                        "/api/agent/users/**"
                 ).order(1);
         // token刷新的拦截器
         registry.addInterceptor(new RefreshTokenInterceptor(stringRedisTemplate)).addPathPatterns("/**").order(0);

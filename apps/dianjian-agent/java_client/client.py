@@ -338,6 +338,14 @@ class JavaClient:
             raise JavaApiError(200, "INVALID_RESPONSE", "Java 登录未返回 token")
         return data
 
+    async def sync_user_role(self, java_user_id: int | str, role: str) -> None:
+        """把 Agent 平台角色同步到 Java 镜像，供 Java 管理接口鉴权使用。"""
+        await self._request(
+            "POST",
+            f"/api/agent/users/{quote(str(java_user_id), safe='')}/role",
+            json_body={"role": role},
+        )
+
     async def get_java_user(self, user_token: str) -> dict:
         """用 Java token 获取当前用户（UserDTO）。"""
         data = await self._request(

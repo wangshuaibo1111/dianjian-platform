@@ -53,13 +53,29 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
             // 2.如果不符合，返回错误信息
             return Result.fail("手机号格式错误！");
         }
-        // 3.符合，生成验证码
+        // 3.发送频率限制：同一手机号 60 秒一次，每天最多 10 次。
+        String cooldownKey = LOGIN_CODE_COOLDOWN_KEY + phone;
+        Boolean firstInWindow = stringRedisTemplate.opsForValue()
+                .setIfAbsent(cooldownKey, "1", LOGIN_CODE_COOLDOWN_SECONDS, TimeUnit.SECONDS);
+        if (!Boolean.TRUE.equals(firstInWindow)) {
+            return Result.fail("验证码发送过于频繁，请 60 秒后再试");
+        }
+        String dailyKey = LOGIN_CODE_DAILY_KEY + phone + ":" + java.time.LocalDate.now();
+        Long dailyCount = stringRedisTemplate.opsForValue().increment(dailyKey);
+        if (dailyCount != null && dailyCount == 1L) {
+            stringRedisTemplate.expire(dailyKey, 1L, TimeUnit.DAYS);
+        }
+        if (dailyCount != null && dailyCount > LOGIN_CODE_DAILY_LIMIT) {
+            return Result.fail("今日验证码发送次数过多，请明天再试");
+        }
+
+        // 4.符合，生成验证码
         String code = RandomUtil.randomNumbers(6);
 
-        // 4.保存验证码到 session
+        // 5.保存验证码到 Redis
         stringRedisTemplate.opsForValue().set(LOGIN_CODE_KEY + phone, code, LOGIN_CODE_TTL, TimeUnit.MINUTES);
 
-        // 5.发送验证码
+        // 6.发送验证码
         log.debug("发送短信验证码成功，验证码：{}", code);
         // 返回ok
         return Result.ok();
