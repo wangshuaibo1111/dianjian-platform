@@ -618,12 +618,6 @@ export default function ChatView({ user, onLogout }) {
         )}
 
         {showAdmin && isAdmin ? <AdminPanel /> : showWorkbench && isSupport ? <WorkbenchPanel /> : showAfterSales && !isStaff ? <AfterSales /> : <section className="chat-panel">
-          <div className="chat-heading">
-            <div>
-              <h2>智能客服</h2>
-              <p className="chat-subtitle">{currentTitle}</p>
-            </div>
-          </div>
           <div className="messages">
             {loadingHistory && <div className="loading-state">正在加载会话...</div>}
             {!loadingHistory && messages.length === 0 && (
