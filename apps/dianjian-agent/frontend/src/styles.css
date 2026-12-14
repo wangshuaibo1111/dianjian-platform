@@ -1092,3 +1092,33 @@ button:focus-visible, .text-button:focus-visible {
 .knowledge-summary strong { color: var(--ink); font-size: 14px; margin-left: 3px; }
 .knowledge-summary .ok strong { color: var(--ok); }
 .knowledge-summary .bad strong { color: var(--danger); }
+
+/* 左侧会话：本地删除与滚动条靠右 */
+.session-list {
+  margin-right: -8px;
+  padding-right: 8px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.session-item-wrap { position: relative; width: 100%; min-width: 0; }
+.session-item-wrap .session-item { width: 100%; padding-right: 48px; overflow: hidden; }
+.session-item-wrap .session-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-delete {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ink-soft);
+  font-size: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.session-item-wrap:hover .session-delete,
+.session-item-wrap:focus-within .session-delete { opacity: 1; pointer-events: auto; }
+.session-delete:hover { color: var(--danger); border-color: #f3c9b8; background: #fff6f1; }

@@ -196,10 +196,34 @@ export default function ChatView({ user, onLogout }) {
   const messagesEndRef = useRef(null);
   const imageInputRef = useRef(null);
 
+  const hiddenKey = `dianjian.hiddenSessions.${user.id}`;
+  const readHiddenSessions = useCallback(() => {
+    try {
+      const raw = window.localStorage.getItem(hiddenKey);
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch {
+      return new Set();
+    }
+  }, [hiddenKey]);
+
   const refreshSessions = useCallback(async () => {
     const data = await api("/api/sessions");
-    setSessions(data.sessions || []);
-  }, []);
+    const hidden = readHiddenSessions();
+    // 仅本机隐藏，不调用服务端删除接口，不改变服务器历史。
+    setSessions((data.sessions || []).filter((item) => !hidden.has(item.session_id)));
+  }, [readHiddenSessions]);
+
+  const deleteLocalSession = useCallback((event, id) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const hidden = readHiddenSessions();
+    hidden.add(id);
+    window.localStorage.setItem(hiddenKey, JSON.stringify([...hidden]));
+    setSessions((items) => items.filter((item) => item.session_id !== id));
+    if (id === sessionId) {
+      newConversation();
+    }
+  }, [hiddenKey, readHiddenSessions, sessionId]);
 
   const loadHistory = useCallback(async (id) => {
     setShowAfterSales(false);
@@ -541,16 +565,30 @@ export default function ChatView({ user, onLogout }) {
           </button>
           <div className="session-list">
             {sessions.map((session) => (
-              <button
-                className={`session-item ${
+              <div
+                className={`session-item-wrap ${
                   session.session_id === sessionId ? "active" : ""
                 }`}
                 key={session.session_id}
-                onClick={() => loadHistory(session.session_id)}
               >
-                <span className="session-title">{plainText(session.title) || "历史会话"}</span>
-                <span>{new Date(session.created_at).toLocaleDateString("zh-CN")}</span>
-              </button>
+                <button
+                  className={`session-item ${
+                    session.session_id === sessionId ? "active" : ""
+                  }`}
+                  onClick={() => loadHistory(session.session_id)}
+                  title={plainText(session.title) || "历史会话"}
+                >
+                  <span className="session-title">{plainText(session.title) || "历史会话"}</span>
+                  <span>{new Date(session.created_at).toLocaleDateString("zh-CN")}</span>
+                </button>
+                <button
+                  className="session-delete"
+                  title="仅从本机隐藏，不删除服务器记录"
+                  onClick={(event) => deleteLocalSession(event, session.session_id)}
+                >
+                  删除
+                </button>
+              </div>
             ))}
           </div>
           <div className="side-footer">
