@@ -73,10 +73,31 @@ public class CacheClient {
         stringRedisTemplate.opsForValue().set(key, JSONUtil.toJsonStr(redisData));
     }
 
+    /**
+     * 兼容历史上“热点店铺逻辑过期”写进来的缓存结构。
+     *
+     * <p>逻辑过期缓存的外层是 {@code {"data": ..., "expireTime": ...}}；
+     * 如果配置从热点列表切回普通 Cache Aside，直接把外层当 Shop 反序列化
+     * 会得到一个所有字段为 null 的空对象。识别到这种旧结构时删除并回源。</p>
+     */
+    private boolean isLogicalExpireEnvelope(String json) {
+        try {
+            cn.hutool.json.JSONObject object = JSONUtil.parseObj(json);
+            return object.containsKey("data") && object.containsKey("expireTime");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public <R, ID> R queryWithPassThrough(
             String keyPrefix, ID id, Class<R> type, Function<ID, R> dbFallback, Long time, TimeUnit unit) {
         String key = keyPrefix + id;
         String json = stringRedisTemplate.opsForValue().get(key);
+        if (StrUtil.isNotBlank(json) && isLogicalExpireEnvelope(json)) {
+            log.warn("legacy logical-expire envelope found in pass-through cache, key={}, will reload", key);
+            stringRedisTemplate.delete(key);
+            json = null;
+        }
         if (StrUtil.isNotBlank(json)) {
             cacheMetrics.hit();
             return JSONUtil.toBean(json, type);
@@ -239,6 +260,11 @@ public class CacheClient {
             String keyPrefix, ID id, Class<R> type, Function<ID, R> dbFallback, Long time, TimeUnit unit) {
         String key = keyPrefix + id;
         String json = stringRedisTemplate.opsForValue().get(key);
+        if (StrUtil.isNotBlank(json) && isLogicalExpireEnvelope(json)) {
+            log.warn("legacy logical-expire envelope found in mutex cache, key={}, will reload", key);
+            stringRedisTemplate.delete(key);
+            json = null;
+        }
         if (StrUtil.isNotBlank(json)) {
             cacheMetrics.hit();
             return JSONUtil.toBean(json, type);

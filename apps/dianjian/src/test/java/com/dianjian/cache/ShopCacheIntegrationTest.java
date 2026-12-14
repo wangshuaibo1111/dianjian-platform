@@ -59,6 +59,32 @@ class ShopCacheIntegrationTest {
     }
 
     @Test
+    void passThroughShouldDiscardLegacyLogicalExpireEnvelope() {
+        String key = CACHE_SHOP_KEY + 2L;
+        stringRedisTemplate.delete(key);
+        try {
+            // 模拟旧版本热点缓存写入的外层结构；普通 Cache Aside 不能把它当 Shop。
+            Shop legacy = new Shop();
+            legacy.setId(2L);
+            legacy.setName("legacy-wrapper");
+            cacheClient.setWithLogicalExpire(key, legacy, 60L, TimeUnit.SECONDS);
+
+            Result result = shopService.queryById(2L);
+            assertTrue(Boolean.TRUE.equals(result.getSuccess()), "遇到旧逻辑过期结构应回源 DB");
+            Shop shop = (Shop) result.getData();
+            assertNotNull(shop);
+            assertNotNull(shop.getName(), "不能把逻辑过期外层反序列化成空对象");
+            assertFalse(shop.getName().isEmpty());
+
+            String cached = stringRedisTemplate.opsForValue().get(key);
+            assertNotNull(cached);
+            assertFalse(cached.contains("expireTime"), "回源后应写回普通 Cache Aside 结构");
+        } finally {
+            stringRedisTemplate.delete(key);
+        }
+    }
+
+    @Test
     void bloomFilterShouldBlockMissingShop() {
         assertFalse(shopBloomFilter.mightContain(999999L), "999999 应该被 Bloom 判定为不存在");
         Result result = shopService.queryById(999999L);
