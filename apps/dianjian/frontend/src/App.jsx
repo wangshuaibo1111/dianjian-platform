@@ -8,6 +8,7 @@ import {
   logout as clearSession,
   sendLoginCode,
   setToken,
+  payOrder,
   getShopTypes,
   getShopsByType,
   getHotBlogs,
@@ -243,7 +244,7 @@ function Header({ user, route, onNavigate, onLogout }) {
   );
 }
 
-function OrderCard({ order, onAgent, agentBusy }) {
+function OrderCard({ order, onAgent, agentBusy, onPay, paying }) {
   return (
     <article className="order-card">
       <div className="order-card-top">
@@ -260,11 +261,17 @@ function OrderCard({ order, onAgent, agentBusy }) {
       </div>
       <div className="order-card-foot">
         <span className="order-hint">
-          {order.status === 2 ? "已支付，可申请售后" : order.status === 5 ? "退款处理中，请耐心等待" : order.status === 6 ? "退款已完成" : "如有问题可联系客服"}
+          {order.status === 1 ? "待支付，支付后可申请售后" : order.status === 2 ? "已支付，可申请售后" : order.status === 5 ? "退款处理中，请耐心等待" : order.status === 6 ? "退款已完成" : "如有问题可联系客服"}
         </span>
-        <button className="button button-ghost" onClick={onAgent} disabled={agentBusy}>
-          {order.status === 2 ? "去售后" : "查看进度"} <Icon name="arrow" size={16} />
-        </button>
+        {order.status === 1 ? (
+          <button className="button button-orange" onClick={() => onPay?.(order.orderId)} disabled={paying || !onPay}>
+            {paying ? "支付中..." : onPay ? "模拟支付" : "去订单页支付"}
+          </button>
+        ) : (
+          <button className="button button-ghost" onClick={onAgent} disabled={agentBusy}>
+            {order.status === 2 ? "去售后" : "查看进度"} <Icon name="arrow" size={16} />
+          </button>
+        )}
       </div>
     </article>
   );
@@ -376,12 +383,31 @@ function HomePage({ user, orders, loading, onNavigate, onAgent, agentBusy }) {
   );
 }
 
-function OrdersPage({ orders, loading, onAgent, agentBusy }) {
+function OrdersPage({ orders, loading, onAgent, agentBusy, onRefresh }) {
   const [filter, setFilter] = useState("all");
+  const [paying, setPaying] = useState("");
+  const [payMessage, setPayMessage] = useState("");
+  const [payError, setPayError] = useState("");
   const visible = useMemo(
     () => (filter === "all" ? orders : orders.filter((order) => String(order.status) === filter)),
     [orders, filter],
   );
+
+  async function handlePay(orderId) {
+    if (paying) return;
+    setPaying(String(orderId));
+    setPayMessage("");
+    setPayError("");
+    try {
+      await payOrder(orderId);
+      setPayMessage("支付成功，订单已变为已支付，可以去售后了。");
+      await onRefresh();
+    } catch (err) {
+      setPayError(err.message);
+    } finally {
+      setPaying("");
+    }
+  }
   return (
     <main className="page page-orders">
       <section className="orders-head">
@@ -393,8 +419,10 @@ function OrdersPage({ orders, loading, onAgent, agentBusy }) {
           <button key={key} className={filter === key ? "active" : ""} onClick={() => setFilter(key)}>{label}</button>
         ))}
       </div>
+      {payMessage && <p className="form-hint" role="status">{payMessage}</p>}
+      {payError && <p className="error" role="alert">{payError}</p>}
       {loading ? <div className="skeleton-list"><span /><span /><span /></div> : visible.length ? (
-        <div className="order-grid order-grid-full">{visible.map((order) => <OrderCard key={order.orderId} order={order} onAgent={onAgent} agentBusy={agentBusy} />)}</div>
+        <div className="order-grid order-grid-full">{visible.map((order) => <OrderCard key={order.orderId} order={order} onAgent={onAgent} agentBusy={agentBusy} onPay={handlePay} paying={paying === String(order.orderId)} />)}</div>
       ) : (
         <div className="empty-card"><Icon name="bag" size={28} /><h3>这个筛选下没有订单</h3><p>切换筛选，或先去首页看看。</p></div>
       )}
@@ -501,7 +529,7 @@ function App() {
 
   let content;
   if (route.name === "orders") {
-    content = <OrdersPage orders={orders} loading={ordersLoading} onAgent={goAgent} agentBusy={agentBusy} />;
+    content = <OrdersPage orders={orders} loading={ordersLoading} onAgent={goAgent} agentBusy={agentBusy} onRefresh={refreshOrders} />;
   } else if (route.name === "shops") {
     content = <DiscoverPage onOpenShop={(id) => navigate(`/shop/${id}`)} />;
   } else if (route.name === "shop") {

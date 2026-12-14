@@ -14,7 +14,7 @@ export default function ShopDetailPage({ id, onOpenBlog, onBack }) {
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [toast, setToast] = useState(null);
   const [busyVoucher, setBusyVoucher] = useState("");
 
   useEffect(() => {
@@ -33,16 +33,30 @@ export default function ShopDetailPage({ id, onOpenBlog, onBack }) {
     return () => { cancelled = true; };
   }, [id]);
 
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(null), 4000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  function isSeckill(voucher) {
+    return Number(voucher.type) === 1 || voucher.stock !== null && voucher.stock !== undefined;
+  }
+
   async function handleSeckill(voucher) {
     if (busyVoucher) return;
+    if (!isSeckill(voucher)) {
+      setToast({ type: "info", text: "这是普通券，到店出示核销即可，无需抢购。" });
+      return;
+    }
     setBusyVoucher(String(voucher.id));
     setError("");
-    setNotice("");
+    setToast(null);
     try {
-      await seckill(voucher.id);
-      setNotice("抢购成功，订单已创建，可在「我的订单」查看。");
+      const orderId = await seckill(voucher.id);
+      setToast({ type: "success", text: `抢购成功，订单 ${orderId} 已进入处理队列，请稍后到「我的订单」查看。` });
     } catch (err) {
-      setError(err.message);
+      setToast({ type: "error", text: err.message || "抢购失败，请稍后重试。" });
     } finally {
       setBusyVoucher("");
     }
@@ -53,6 +67,7 @@ export default function ShopDetailPage({ id, onOpenBlog, onBack }) {
 
   return (
     <main className="page page-sub">
+      {toast && <div className={`toast toast-${toast.type}`} role="status">{toast.text}</div>}
       <button className="text-link back-link" onClick={onBack}>← 返回发现</button>
       <section className="shop-detail-hero">
         <Cover value={shop.images} label={shop.name} className="shop-detail-cover" />
@@ -71,7 +86,6 @@ export default function ShopDetailPage({ id, onOpenBlog, onBack }) {
       </section>
 
       {error && <p className="error" role="alert">{error}</p>}
-      {notice && <p className="form-hint" role="status">{notice}</p>}
 
       <section className="detail-columns">
         <div>
@@ -87,10 +101,14 @@ export default function ShopDetailPage({ id, onOpenBlog, onBack }) {
                     <span className="muted">有效期至 {fmt(voucher.endTime)}</span>
                   </div>
                   <div className="voucher-action">
-                    <span className="muted">库存 {voucher.stock ?? "—"}</span>
-                    <button className="button button-orange" disabled={Boolean(busyVoucher)} onClick={() => handleSeckill(voucher)}>
-                      {busyVoucher === String(voucher.id) ? "抢购中..." : "立即抢购"}
-                    </button>
+                    <span className="muted">{isSeckill(voucher) ? `库存 ${voucher.stock ?? "—"}` : "到店核销"}</span>
+                    {isSeckill(voucher) ? (
+                      <button className="button button-orange" disabled={Boolean(busyVoucher)} onClick={() => handleSeckill(voucher)}>
+                        {busyVoucher === String(voucher.id) ? "抢购中..." : "立即抢购"}
+                      </button>
+                    ) : (
+                      <span className="voucher-normal">无需抢购</span>
+                    )}
                   </div>
                 </article>
               ))}

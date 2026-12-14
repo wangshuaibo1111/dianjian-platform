@@ -97,7 +97,7 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         for (VoucherOrder order : orders) {
             Voucher voucher = voucherMapper.selectById(order.getVoucherId());
             Map<String, Object> item = new LinkedHashMap<>();
-            item.put("orderId", order.getId());
+            item.put("orderId", String.valueOf(order.getId()));
             item.put("voucherId", order.getVoucherId());
             item.put("title", voucher == null ? "代金券" : voucher.getTitle());
             item.put("payValue", voucher == null ? null : voucher.getPayValue());
@@ -108,6 +108,30 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
             result.add(item);
         }
         return Result.ok(result);
+    }
+
+    @Override
+    public Result payOrder(Long orderId) {
+        UserDTO user = UserHolder.getUser();
+        if (user == null || user.getId() == null) {
+            return Result.fail("请先登录");
+        }
+        VoucherOrder order = getById(orderId);
+        if (order == null) {
+            return Result.fail("订单不存在");
+        }
+        if (!user.getId().equals(order.getUserId())) {
+            return Result.fail("无权操作该订单");
+        }
+        if (order.getStatus() == null || order.getStatus() != 1) {
+            return Result.fail("订单当前状态不允许支付");
+        }
+        order.setStatus(2);
+        order.setPayTime(java.time.LocalDateTime.now());
+        if (!updateById(order)) {
+            return Result.fail("支付失败，请稍后重试");
+        }
+        return Result.ok(String.valueOf(orderId));
     }
 
     /**
@@ -188,8 +212,8 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
             // 2.2.不为0，代表没有购买资格
             return Result.fail(r == 1 ? "库存不足" : "不能重复下单");
         }
-        // 3.返回订单id
-        return Result.ok(orderId);
+        // 3.返回订单id（字符串避免超过 JS Number 安全整数范围）
+        return Result.ok(String.valueOf(orderId));
     }
 
     /*@Override

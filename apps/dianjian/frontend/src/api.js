@@ -164,3 +164,7 @@ export function isFollowing(id) {
 export function commonFollows(id) {
   return request(`/follow/common/${id}`);
 }
+
+export function payOrder(orderId) {
+  return request(`/voucher-order/pay/${orderId}`, { method: "POST" });
+}

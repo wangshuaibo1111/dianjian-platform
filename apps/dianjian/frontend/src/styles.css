@@ -407,3 +407,41 @@ h1, h2, h3, p { margin: 0; }
   .after-sales-actions { width: 100%; }
   .home-art-cover { height: 170px; }
 }
+
+/* 抢购/普通券反馈 */
+.voucher-normal {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 650;
+  background: #faf8f4;
+  white-space: nowrap;
+}
+.toast {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  z-index: 1000;
+  max-width: min(90vw, 620px);
+  transform: translateX(-50%);
+  padding: 11px 16px;
+  border: 1px solid #c9ecd9;
+  border-radius: 12px;
+  background: #ecfdf3;
+  color: #067647;
+  box-shadow: 0 14px 34px rgba(16, 24, 40, 0.14);
+  font-size: 12px;
+  line-height: 1.6;
+  animation: toast-in 0.18s ease-out;
+}
+.toast-error { border-color: #f3c9b8; background: #fff6f1; color: var(--danger); }
+.toast-info { border-color: var(--line-strong); background: #fff; color: var(--ink); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}

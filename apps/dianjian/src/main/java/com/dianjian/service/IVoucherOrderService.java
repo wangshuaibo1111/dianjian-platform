@@ -18,4 +18,7 @@ public interface IVoucherOrderService extends IService<VoucherOrder> {
 
     /** 当前登录用户的订单列表（最小前端使用）。 */
     Result listMyOrders();
+
+    /** 本地演示支付：把待支付订单标记为已支付。 */
+    Result payOrder(Long orderId);
 }

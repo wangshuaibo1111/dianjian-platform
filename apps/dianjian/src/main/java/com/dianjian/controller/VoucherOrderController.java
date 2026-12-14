@@ -36,4 +36,10 @@ public class VoucherOrderController {
     public Result listMyOrders() {
         return voucherOrderService.listMyOrders();
     }
+
+    /** 本地演示支付：真实项目应接入支付回调，这里只用于走通售后流程。 */
+    @PostMapping("pay/{id}")
+    public Result payOrder(@PathVariable("id") Long orderId) {
+        return voucherOrderService.payOrder(orderId);
+    }
 }
