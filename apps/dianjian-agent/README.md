@@ -368,3 +368,7 @@ MCP 弹性、记忆一致性、鉴权安全，以及 locust 压测。用法见�
 [MIT](LICENSE) © 2026
 
 > 2026-12-12：前端视觉已对齐 dianjian（暖白底、橙色主色、胶囊按钮、18px 卡片、分栏登录、轻动效）。
+
+## License
+
+MIT License. The original copyright notice is retained in `LICENSE`; modifications and the 店见 rebranding are Copyright (c) 2026 Asqion. See `NOTICE`.
