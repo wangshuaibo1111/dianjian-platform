@@ -1,7 +1,7 @@
 # 三项目联动演示栈
 
-> 只放编排与文档，业务代码仍在三个独立仓库：
-> `dianjian`（Java 权威层）、`LangChainRAG`（RAG）、`ActionGateAgent/agents-on-duty`（Agent）。
+> 只放编排与文档，业务代码在三个子项目：
+> `dianjian`（Java 权威层）、`LangChainRAG`（RAG）、`apps/dianjian-agent`（Agent）。
 
 ## 一键启动
 
@@ -20,7 +20,7 @@ docker compose --env-file .env build
 docker compose --env-file .env up -d
 
 # 把 Agent 的售后政策同步到项目二知识库（否则远程 RAG 会答非所问）
-python ../agents-on-duty/scripts/sync_policies_to_rag.py
+python ../dianjian-agent/scripts/sync_policies_to_rag.py
 ```
 
 > Java 镜像用已缓存的 `python:3.12-slim` 作为基础，构建时下载 Temurin 8 JRE
@@ -70,7 +70,7 @@ python ../agents-on-duty/scripts/sync_policies_to_rag.py
 容器版端到端脚本（从宿主机运行，自动用客户/客服两个账号走完整链路并设置客服角色）：
 
 ```bash
-cd ../agents-on-duty
+cd ../dianjian-agent
 E2E_PROMOTE_MODE=docker E2E_MYSQL_PORT=3308 \
   conda run --no-capture-output -n actiongate python scripts/e2e_smoke.py
 ```

@@ -14,7 +14,7 @@
 ```text
 apps/
 ├── dianjian/          # Java 权威层 + React PC 前台
-├── agents-on-duty/    # LangGraph 售后 Agent + React 售后门户
+├── dianjian-agent/    # LangGraph 售后 Agent + React 售后门户
 ├── langchain-rag/     # FastAPI RAG 知识服务
 └── portfolio-demo/    # 七容器联动编排
 docs/
@@ -65,7 +65,7 @@ cd apps/dianjian/frontend
 npm install
 npm run build
 
-cd ../../agents-on-duty/frontend
+cd ../../dianjian-agent/frontend
 npm install
 npm run build
 ```
@@ -108,7 +108,7 @@ cd apps/dianjian
 mvn test
 
 # Agent
-cd apps/agents-on-duty
+cd apps/dianjian-agent
 python -m pytest -q
 
 # RAG
@@ -116,7 +116,7 @@ cd apps/langchain-rag
 python -m pytest -q
 
 # Agent 前端
-cd apps/agents-on-duty/frontend
+cd apps/dianjian-agent/frontend
 npm test
 npm run build
 ```

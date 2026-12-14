@@ -100,7 +100,7 @@ class ConfirmationTokenServiceTest {
     @Test
     @DisplayName("兼容 Python Agent 签发的确认令牌（跨语言测试向量）")
     void verifiesPythonIssuedVector() {
-        // 与 agents-on-duty/test_java_client.py 共用同一向量：
+        // 与 dianjian-agent/test_java_client.py 共用同一向量：
         // secret=test-confirm-secret, order=1001, user=2002,
         // expiresAt=4102444800, nonce=abcdef1234567890abcdef1234567890
         String token = "v1.MTAwMToyMDAyOjQxMDI0NDQ4MDA6YWJjZGVmMTIzNDU2Nzg5MGFi"

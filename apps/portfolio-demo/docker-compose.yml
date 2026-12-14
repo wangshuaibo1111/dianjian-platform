@@ -22,7 +22,7 @@ services:
       - "3308:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./init/01-smart-cs.sql:/docker-entrypoint-initdb.d/01-smart-cs.sql:ro
+      - ./init/01-dianjian-agent.sql:/docker-entrypoint-initdb.d/01-dianjian-agent.sql:ro
       - ../dianjian/src/main/resources/db/dianjian.sql:/docker-entrypoint-initdb.d/02-dianjian.sql:ro
       - ../dianjian/src/main/resources/db/migration/V20261130_01__add_uk_voucher_order.sql:/docker-entrypoint-initdb.d/03-uk-voucher-order.sql:ro
       - ../dianjian/src/main/resources/db/migration/V20261204_01__add_uk_user_follow.sql:/docker-entrypoint-initdb.d/04-uk-user-follow.sql:ro
@@ -94,7 +94,7 @@ services:
       - "8001:8001"
 
   agent:
-    build: ../agents-on-duty
+    build: ../dianjian-agent
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
@@ -110,7 +110,7 @@ services:
       MYSQL_PORT: 3306
       MYSQL_USER: root
       MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
-      MYSQL_DATABASE: smart_cs
+      MYSQL_DATABASE: dianjian_agent
       REDIS_URL: redis://redis:6379/1
       DIANJIAN_REDIS_URL: redis://redis:6379/0
       JAVA_BASE_URL: http://dianjian-app:8081
@@ -131,7 +131,7 @@ services:
       RAG_VISIBILITY: "public"
     volumes:
       - agent_data:/app/data
-      - ../agents-on-duty/vector_store:/app/vector_store
+      - ../dianjian-agent/vector_store:/app/vector_store
     depends_on:
       mysql:
         condition: service_healthy
@@ -146,7 +146,7 @@ services:
 
   portal:
     build:
-      context: ../agents-on-duty/frontend
+      context: ../dianjian-agent/frontend
       args:
         VITE_API_URL: ${PORTAL_API_URL:-http://localhost:8000}
         VITE_ALLOW_LOCAL_LOGIN: "${PORTAL_ALLOW_LOCAL_LOGIN:-true}"
