@@ -35,7 +35,7 @@ def api(isolated_tickets, monkeypatch, tmp_path):
     def fake_user(request: Request):
         return {
             "id": request.headers.get("X-Test-User", "user-a"),
-            "username": request.headers.get("X-Test-Name", "Kevin"),
+            "username": request.headers.get("X-Test-Name", "TestUser"),
             "role": request.headers.get("X-Test-Role", "user"),
         }
 
@@ -52,7 +52,7 @@ def _seed_ticket(user_id="user-a", key="a:1"):
         description="用户原话：转人工",
         idempotency_key=key,
         user_id=user_id,
-        username="Kevin",
+        username="TestUser",
     )
 
 
@@ -80,7 +80,7 @@ def test_user_reads_and_replies_own_ticket(api):
     )
     assert reply.status_code == 200
     assert reply.json()["message"]["sender_role"] == "user"
-    assert reply.json()["message"]["sender_name"] == "Kevin"
+    assert reply.json()["message"]["sender_name"] == "TestUser"
 
     after = client.get(
         f"/api/tickets/{created['ticket_id']}", headers={"X-Test-User": "user-a"}
