@@ -11,6 +11,7 @@ import AfterSales from "./AfterSales.jsx";
 import WorkbenchPanel from "./WorkbenchPanel.jsx";
 import AdminPanel from "./AdminPanel.jsx";
 import AttachmentImage from "./AttachmentImage.jsx";
+import ImageLightbox from "./ImageLightbox.jsx";
 
 const ORDER_STATUS_LABELS = {
   delivered: "已签收",
@@ -193,6 +194,7 @@ export default function ChatView({ user, onLogout }) {
   const [showAdmin, setShowAdmin] = useState(isAdmin);
   const [showNav, setShowNav] = useState(false);
   const [streamStatus, setStreamStatus] = useState("");
+  const [imagePreview, setImagePreview] = useState("");
   const messagesEndRef = useRef(null);
   const imageInputRef = useRef(null);
 
@@ -615,6 +617,7 @@ export default function ChatView({ user, onLogout }) {
                     key={attachment.id}
                     attachment={attachment}
                     alt={`本会话图片 ${index + 1}`}
+                    onClick={setImagePreview}
                   />
                 ))}
               </div>
@@ -674,6 +677,8 @@ export default function ChatView({ user, onLogout }) {
                                   key={`${index}-image-${imageIndex}`}
                                   src={image}
                                   alt={`用户上传图片 ${imageIndex + 1}`}
+                                  style={{ cursor: "zoom-in" }}
+                                  onClick={() => setImagePreview(image)}
                                 />
                               ))}
                             </div>
@@ -771,6 +776,7 @@ export default function ChatView({ user, onLogout }) {
 
         {showOps && <OpsPanel />}
       </section>
+      <ImageLightbox src={imagePreview} onClose={() => setImagePreview("")} />
     </main>
   );
 }

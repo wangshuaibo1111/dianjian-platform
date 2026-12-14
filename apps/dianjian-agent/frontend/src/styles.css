@@ -1136,3 +1136,11 @@ button:focus-visible, .text-button:focus-visible {
 .session-item-wrap:hover .session-delete,
 .session-item-wrap:focus-within .session-delete { opacity: 1; pointer-events: auto; }
 .session-delete:hover { color: var(--danger); border-color: #f3c9b8; background: #fff6f1; }
+
+/* 图片放大查看 */
+.attachment-image { cursor: zoom-in; }
+.image-lightbox { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 40px; background: rgba(15,15,15,.86); backdrop-filter: blur(4px); animation: image-lightbox-in .18s ease-out; }
+.image-lightbox img { max-width: min(1100px, 92vw); max-height: 86vh; object-fit: contain; border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.5); }
+.image-lightbox-close { position: fixed; top: 20px; right: 24px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 26px; line-height: 1; }
+.image-lightbox-close:hover { background: rgba(255,255,255,.25); }
+@keyframes image-lightbox-in { from { opacity: 0; } to { opacity: 1; } }
