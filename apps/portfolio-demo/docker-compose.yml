@@ -155,6 +155,7 @@ services:
       context: ../dianjian-agent/frontend
       args:
         VITE_API_URL: ${PORTAL_API_URL:-}
+        VITE_SHOP_URL: ${PORTAL_SHOP_URL:-http://localhost:8082}
         VITE_ALLOW_LOCAL_LOGIN: "${PORTAL_ALLOW_LOCAL_LOGIN:-true}"
     depends_on:
       agent:

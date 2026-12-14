@@ -13,6 +13,8 @@ import AdminPanel from "./AdminPanel.jsx";
 import AttachmentImage from "./AttachmentImage.jsx";
 import ImageLightbox from "./ImageLightbox.jsx";
 
+const SHOP_URL = import.meta.env.VITE_SHOP_URL || "http://localhost:8082";
+
 const ORDER_STATUS_LABELS = {
   delivered: "已签收",
   cancelled: "已取消",
@@ -469,6 +471,10 @@ export default function ChatView({ user, onLogout }) {
           <span className="brand-online">在线</span>
         </div>
         <div className="user-menu">
+          <a className="shop-return" href={SHOP_URL} title="返回店见探店页">
+            <span className="shop-return-arrow">←</span>
+            <span>返回探店</span>
+          </a>
           {/* 顶栏入口按角色分离：管理员进管理后台，客服进工作台，
               普通用户才显示个人会话与订单售后；系统运维仅管理员可见。 */}
           {isAdmin && (

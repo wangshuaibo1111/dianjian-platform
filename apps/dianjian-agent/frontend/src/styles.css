@@ -1144,3 +1144,28 @@ button:focus-visible, .text-button:focus-visible {
 .image-lightbox-close { position: fixed; top: 20px; right: 24px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 26px; line-height: 1; }
 .image-lightbox-close:hover { background: rgba(255,255,255,.25); }
 @keyframes image-lightbox-in { from { opacity: 0; } to { opacity: 1; } }
+
+
+/* 顶栏返回探店 */
+.shop-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  margin-right: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+}
+.shop-return:hover { color: var(--orange-dark); border-color: #ffd0bf; background: var(--orange-soft); transform: translateY(-1px); }
+.shop-return-arrow { font-size: 15px; line-height: 1; }
+@media (max-width: 760px) {
+  .shop-return { padding: 0 9px; margin-right: 2px; }
+  .shop-return span:last-child { display: none; }
+}
