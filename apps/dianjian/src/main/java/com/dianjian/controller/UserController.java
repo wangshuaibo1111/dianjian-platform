@@ -148,6 +148,11 @@ public class UserController {
         return Result.ok(userDTO);
     }
 
+    @GetMapping("/sign/status")
+    public Result signStatus(){
+        return userService.signStatus();
+    }
+
     @PostMapping("/sign")
     public Result sign(){
         return userService.sign();

@@ -5,12 +5,15 @@ import com.dianjian.agent.security.AgentServiceTokenInterceptor;
 import com.dianjian.utils.AdminInterceptor;
 import com.dianjian.utils.LoginInterceptor;
 import com.dianjian.utils.RefreshTokenInterceptor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import javax.annotation.Resource;
+import java.nio.file.Paths;
 
 @Configuration
 public class MvcConfig implements WebMvcConfigurer {
@@ -21,6 +24,19 @@ public class MvcConfig implements WebMvcConfigurer {
     @Resource
     private AgentProperties agentProperties;
 
+    @Value("${hmdp.upload.dir:./uploads/}")
+    private String uploadDir;
+
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // 笔记图片上传到本地 uploads/blogs；通过 /blogs/** 提供读取。
+        String location = Paths.get(uploadDir).toAbsolutePath().normalize().toUri().toString();
+        if (!location.endsWith("/")) {
+            location += "/";
+        }
+        registry.addResourceHandler("/blogs/**").addResourceLocations(location);
+    }
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         // 登录拦截器
@@ -30,6 +46,7 @@ public class MvcConfig implements WebMvcConfigurer {
                         "/voucher/**",
                         "/shop-type/**",
                         "/upload/**",
+                        "/blogs/**",
                         "/blog/hot",
                         "/user/code",
                         "/user/code/demo",

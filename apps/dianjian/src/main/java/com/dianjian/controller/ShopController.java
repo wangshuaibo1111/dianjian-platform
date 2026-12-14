@@ -72,6 +72,16 @@ public class ShopController {
        return shopService.queryShopByType(typeId, current, x, y);
     }
 
+    /** 按经纬度查询附近店铺（发布笔记选择门店）。 */
+    @GetMapping("/nearby")
+    public Result queryNearby(
+            @RequestParam("x") Double x,
+            @RequestParam("y") Double y,
+            @RequestParam(value = "limit", defaultValue = "10") Integer limit
+    ) {
+        return shopService.queryNearby(x, y, limit);
+    }
+
     /**
      * 根据商铺名称关键字分页查询商铺信息
      * @param name 商铺名称关键字

@@ -36,6 +36,14 @@ export default function BlogFeedPage({ user, onOpenBlog, onEdit }) {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    const handleFollowChange = () => {
+      if (tab === "follow") load();
+    };
+    window.addEventListener("follow-changed", handleFollowChange);
+    return () => window.removeEventListener("follow-changed", handleFollowChange);
+  }, [tab, load]);
+
   async function handleLike(blog) {
     try {
       await likeBlog(blog.id);

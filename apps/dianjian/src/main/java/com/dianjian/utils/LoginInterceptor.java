@@ -9,6 +9,12 @@ public class LoginInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+        // 资源路径显式放行：上传图片/笔记图片不需要登录 Cookie。
+        // 这些路径在 MvcConfig 中也有 exclude，显式判断用于兜底不同 PathMatcher 行为。
+        String uri = request.getRequestURI();
+        if (uri.startsWith("/upload/") || uri.startsWith("/blogs/")) {
+            return true;
+        }
         // 1.判断是否需要拦截（ThreadLocal中是否有用户）
         if (UserHolder.getUser() == null) {
             // 没有，需要拦截，设置状态码

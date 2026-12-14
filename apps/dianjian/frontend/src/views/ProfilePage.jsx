@@ -1,25 +1,27 @@
 import { useEffect, useState } from "react";
-import { getMyBlogs, getSignCount, getUser, getUserInfo, signIn } from "../api.js";
+import { getMyBlogs, getSignCount, getSignStatus, getUser, getUserInfo, signIn } from "../api.js";
 import { BlogCard, EmptyState, LoadingCards } from "../components/Shared.jsx";
 
 export default function ProfilePage({ user, onOpenBlog, onEdit, onAgent, agentBusy, onOrders }) {
   const [profile, setProfile] = useState(null);
   const [info, setInfo] = useState(null);
   const [signCount, setSignCount] = useState(null);
+  const [signed, setSigned] = useState(false);
+  const [toast, setToast] = useState("");
   const [blogs, setBlogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getUser(user.id), getUserInfo(user.id), getSignCount(), getMyBlogs(1)])
-      .then(([profileData, infoData, count, blogData]) => {
+    Promise.all([getUser(user.id), getUserInfo(user.id), getSignCount(), getSignStatus(), getMyBlogs(1)])
+      .then(([profileData, infoData, count, signStatus, blogData]) => {
         if (cancelled) return;
         setProfile(profileData || user);
         setInfo(infoData || null);
         setSignCount(count ?? 0);
+        setSigned(Boolean(signStatus));
         setBlogs(blogData || []);
       })
       .catch((err) => !cancelled && setError(err.message))
@@ -27,15 +29,21 @@ export default function ProfilePage({ user, onOpenBlog, onEdit, onAgent, agentBu
     return () => { cancelled = true; };
   }, [user]);
 
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(""), 2600);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
   async function handleSign() {
-    if (busy) return;
+    if (busy || signed) return;
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       await signIn();
+      setSigned(true);
       setSignCount(await getSignCount());
-      setNotice("签到成功。");
+      setToast("签到成功。");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -59,14 +67,14 @@ export default function ProfilePage({ user, onOpenBlog, onEdit, onAgent, agentBu
           </div>
         </div>
         <div className="profile-actions">
-          <button className="button button-orange" onClick={handleSign} disabled={busy}>{busy ? "签到中..." : "今日签到"}</button>
+          <button className="button button-orange" onClick={handleSign} disabled={busy || signed}>{busy ? "签到中..." : signed ? "今日已签到" : "今日签到"}</button>
           <button className="button button-ghost" onClick={onOrders}>我的订单</button>
           <button className="button button-ghost" onClick={onAgent} disabled={agentBusy}>{agentBusy ? "交接中..." : "售后 Agent"}</button>
         </div>
       </section>
 
+      {toast && <div className="toast" role="status">{toast}</div>}
       {error && <p className="error" role="alert">{error}</p>}
-      {notice && <p className="form-hint" role="status">{notice}</p>}
 
       <section className="detail-columns profile-columns">
         <div>

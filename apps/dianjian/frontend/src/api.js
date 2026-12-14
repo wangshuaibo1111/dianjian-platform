@@ -168,3 +168,31 @@ export function commonFollows(id) {
 export function payOrder(orderId) {
   return request(`/voucher-order/pay/${orderId}`, { method: "POST" });
 }
+
+export function getSignStatus() {
+  return request("/user/sign/status");
+}
+
+export function getNearbyShops(x, y, limit = 10) {
+  const params = new URLSearchParams({ x: String(x), y: String(y), limit: String(limit) });
+  return request(`/shop/nearby?${params}`);
+}
+
+export async function uploadBlogImage(file) {
+  const form = new FormData();
+  form.append("file", file);
+  const headers = {};
+  const token = getToken();
+  if (token) headers.Authorization = token;
+  const response = await fetch("/api/upload/blog", {
+    method: "POST",
+    headers,
+    body: form,
+    credentials: "same-origin",
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.success === false) {
+    throw new Error(payload.errorMsg || `图片上传失败（HTTP ${response.status}）`);
+  }
+  return payload.data;
+}

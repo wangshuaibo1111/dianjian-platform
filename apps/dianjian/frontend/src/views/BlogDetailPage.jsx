@@ -37,13 +37,14 @@ export default function BlogDetailPage({ id, user, onBack }) {
     try {
       await followUser(blog.userId, !following);
       setFollowing((value) => !value);
+      window.dispatchEvent(new Event("follow-changed"));
     } catch (err) { setError(err.message); }
   }
 
   if (loading) return <main className="page page-sub"><div className="loading-state">正在加载笔记...</div></main>;
   if (!blog) return <main className="page page-sub"><EmptyState icon="✎" title="笔记不存在" description={error || "这篇笔记可能已被删除。"} action={<button className="button button-ghost" onClick={onBack}>返回笔记列表</button>} /></main>;
 
-  const images = String(blog.images || "").split(",").map((value) => value.trim()).filter((value) => /^https?:\/\//i.test(value));
+  const images = String(blog.images || "").split(",").map((value) => value.trim()).filter((value) => /^https?:\/\//i.test(value) || value.startsWith("/blogs/"));
   const isSelf = String(blog.userId) === String(user.id);
 
   return (

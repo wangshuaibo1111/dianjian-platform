@@ -16,6 +16,9 @@ public interface IShopService extends IService<Shop> {
 
     Result queryById(Long id);
 
+    /** 按经纬度返回附近店铺（演示用，直接对 tb_shop 计算距离）。 */
+    Result queryNearby(Double x, Double y, Integer limit);
+
     Result saveShop(Shop shop);
 
     Result update(Shop shop);

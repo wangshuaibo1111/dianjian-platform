@@ -445,3 +445,16 @@ h1, h2, h3, p { margin: 0; }
   from { opacity: 0; transform: translate(-50%, -6px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* 发布笔记：附近店铺 / 本地图片 */
+.nearby-shops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.nearby-shop { display: grid; gap: 4px; text-align: left; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+.nearby-shop:hover, .nearby-shop.active { border-color: var(--orange); background: var(--orange-soft); }
+.nearby-shop strong { font-size: 12px; }
+.nearby-shop span { color: var(--ink-soft); font-size: 10px; }
+.editor-images { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.editor-image { position: relative; width: 92px; height: 92px; }
+.editor-image img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; background: #eeeae4; }
+.editor-image button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--ink-soft); line-height: 1; }
+.editor-image button:hover { color: var(--danger); }
+@media (max-width: 760px) { .nearby-shops { grid-template-columns: 1fr; } }

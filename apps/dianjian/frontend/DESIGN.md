@@ -23,7 +23,7 @@
 | `/shop/:id` | 店铺详情 | 店铺信息、评分/均价/地址、优惠券、秒杀、该店笔记 | `/shop/{id}`、`/voucher/list/{shopId}`、`/voucher-order/seckill/{id}`、`/blog/of/user` |
 | `/blogs` | 探店笔记 | 热门 / 关注 / 我的三个 tab、笔记卡片、点赞 | `/blog/hot`、`/blog/of/follow`、`/blog/of/me`、`/blog/like/{id}` |
 | `/blog/:id` | 笔记详情 | 正文、图片、作者、点赞、关注作者 | `/blog/{id}`、`/blog/likes/{id}`、`/follow/{id}/{isFollow}` |
-| `/blog/edit` | 发布笔记 | 标题、正文、关联店铺、图片 URL | `POST /blog` |
+| `/blog/edit` | 发布笔记 | 标题、正文、经纬度附近店铺、多图本地上传 | `POST /blog` |
 | `/profile` | 个人中心 | 用户信息、签到、连续签到、我的笔记、关注/粉丝 | `/user/me`、`/user/{id}`、`/user/info/{id}`、`/user/sign`、`/user/sign/count`、`/blog/of/me`、`/follow/or/not/{id}` |
 | `/orders` | 我的订单 | 订单列表、状态筛选、模拟支付、去售后 | `/voucher-order/list` |
 | `/login` | 登录 | 手机号+验证码，演示码自动填入 | `/user/code`、`/user/code/demo`、`/user/login` |
@@ -100,7 +100,13 @@
 - 详情：正文、图片、作者关注按钮、点赞列表；
 - 发布：标题、正文、关联店铺、图片 URL 列表；发布成功跳详情。
 
-### 4.5 订单与模拟支付
+### 4.5 发布笔记
+
+- 选择演示经纬度位置（虚拟地点），调用 `/shop/nearby` 查询附近店铺；
+- 店铺按距离排序，可关联到笔记；
+- 支持本地多图上传、预览和移除；
+
+### 4.6 订单与模拟支付
 
 - 秒杀下单后订单状态为待支付；订单页提供「模拟支付」，用于本地演示走通售后；
 - 已支付订单显示「去售后」，退款中/已退款显示进度；

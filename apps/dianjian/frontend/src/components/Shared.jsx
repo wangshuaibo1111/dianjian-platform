@@ -3,7 +3,7 @@ import { useMemo } from "react";
 export function firstImage(value) {
   if (!value) return "";
   const first = String(value).split(",")[0].trim();
-  return /^https?:\/\//i.test(first) ? first : "";
+  return /^https?:\/\//i.test(first) || first.startsWith("/blogs/") ? first : "";
 }
 
 export function Cover({ value, label = "店", className = "", kind = "shop" }) {

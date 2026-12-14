@@ -81,6 +81,35 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
     }
 
     @Override
+    public Result queryNearby(Double x, Double y, Integer limit) {
+        if (x == null || y == null) {
+            return Result.fail("经纬度不能为空");
+        }
+        int safeLimit = limit == null || limit < 1 ? 10 : Math.min(limit, 20);
+        List<Shop> shops = list();
+        shops.forEach(shop -> {
+            if (shop.getX() != null && shop.getY() != null) {
+                shop.setDistance(haversineMeters(y, x, shop.getY(), shop.getX()));
+            } else {
+                shop.setDistance(Double.MAX_VALUE);
+            }
+        });
+        shops.sort(java.util.Comparator.comparing(Shop::getDistance));
+        return Result.ok(shops.stream().limit(safeLimit).collect(java.util.stream.Collectors.toList()));
+    }
+
+    /** 经纬度距离，返回米；演示数据量很小，直接在 Java 内计算。 */
+    private double haversineMeters(double lat1, double lng1, double lat2, double lng2) {
+        double r = 6371000.0;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 2 * r * Math.asin(Math.sqrt(a));
+    }
+
+    @Override
     public Result saveShop(Shop shop) {
         boolean saved = save(shop);
         if (!saved) {

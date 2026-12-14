@@ -152,6 +152,15 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     }
 
     @Override
+    public Result signStatus() {
+        Long userId = UserHolder.getUser().getId();
+        String key = USER_SIGN_KEY + userId + ":" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
+        int dayOfMonth = LocalDateTime.now().getDayOfMonth();
+        Boolean signed = stringRedisTemplate.opsForValue().getBit(key, dayOfMonth - 1);
+        return Result.ok(Boolean.TRUE.equals(signed));
+    }
+
+    @Override
     public Result signCount() {
         // 1.获取当前登录用户
         Long userId = UserHolder.getUser().getId();

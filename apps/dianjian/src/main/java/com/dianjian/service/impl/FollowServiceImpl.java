@@ -5,7 +5,9 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.dianjian.dto.Result;
 import com.dianjian.dto.UserDTO;
+import com.dianjian.entity.Blog;
 import com.dianjian.entity.Follow;
+import com.dianjian.mapper.BlogMapper;
 import com.dianjian.mapper.FollowMapper;
 import com.dianjian.service.IFollowService;
 import com.dianjian.service.IUserService;
@@ -16,12 +18,15 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static com.dianjian.utils.RedisConstants.FEED_KEY;
 import static com.dianjian.utils.RedisConstants.FOLLOWS_KEY;
+import static com.dianjian.utils.SystemConstants.FEED_MAX_SIZE;
 
 /**
  * <p>
@@ -39,6 +44,8 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
     private StringRedisTemplate stringRedisTemplate;
     @Resource
     private IUserService userService;
+    @Resource
+    private BlogMapper blogMapper;
 
     @Override
     public Result follow(Long followUserId, Boolean isFollow) {
@@ -69,6 +76,8 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
             }
             // SADD 本身幂等
             stringRedisTemplate.opsForSet().add(key, followUserId.toString());
+            // 关注后回填作者最近笔记，避免关注动态为空
+            backfillAuthorBlogs(userId, followUserId);
         } else {
             // 3.取关：删除 DB + SREM 都幂等
             remove(new QueryWrapper<Follow>()
@@ -76,6 +85,33 @@ public class FollowServiceImpl extends ServiceImpl<FollowMapper, Follow> impleme
             stringRedisTemplate.opsForSet().remove(key, followUserId.toString());
         }
         return Result.ok();
+    }
+
+    /**
+     * 关注动作发生时，把作者最近笔记补进粉丝收件箱。
+     *
+     * <p>Feed 是推模式，之前只推“关注之后新发布”的笔记；不回填会让用户
+     * 刚关注却看不到作者已有内容。ZSet 同一 blogId 重新 ZADD 是幂等的。</p>
+     */
+    private void backfillAuthorBlogs(Long followerId, Long authorId) {
+        List<Blog> blogs = blogMapper.selectList(new QueryWrapper<Blog>()
+                .eq("user_id", authorId)
+                .orderByDesc("create_time")
+                .last("limit 20"));
+        if (blogs.isEmpty()) {
+            return;
+        }
+        String feedKey = FEED_KEY + followerId;
+        for (Blog blog : blogs) {
+            long score = blog.getCreateTime() == null
+                    ? System.currentTimeMillis()
+                    : blog.getCreateTime().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+            stringRedisTemplate.opsForZSet().add(feedKey, blog.getId().toString(), score);
+        }
+        Long size = stringRedisTemplate.opsForZSet().zCard(feedKey);
+        if (size != null && size > FEED_MAX_SIZE) {
+            stringRedisTemplate.opsForZSet().removeRange(feedKey, 0, size - FEED_MAX_SIZE - 1);
+        }
     }
 
     @Override

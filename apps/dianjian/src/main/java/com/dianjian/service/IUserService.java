@@ -27,4 +27,7 @@ public interface IUserService extends IService<User> {
 
     Result signCount();
 
+    /** 今天是否已经签到。 */
+    Result signStatus();
+
 }
